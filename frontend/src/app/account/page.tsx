@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { BaseLayout } from "@/components/layout/BaseLayout";
 import { ChangePasswordCard } from "@/components/auth/ChangePasswordCard";
 import { CustomerPortalNav } from "@/components/customer/CustomerPortalNav";
@@ -15,6 +16,8 @@ import {
 import { Input } from "@/components/ui/Input";
 import { ApiClientError } from "@/lib/api";
 import { logoutUser } from "@/lib/authApi";
+import { listMyOrders } from "@/lib/orderApi";
+import { listMyPrescriptions } from "@/lib/prescriptionApi";
 import {
   CustomerAddress,
   CustomerProfile,
@@ -42,6 +45,8 @@ export default function CustomerAccountPage() {
   const router = useRouter();
   const [customer, setCustomer] = useState<CustomerProfile | null>(null);
   const [addresses, setAddresses] = useState<CustomerAddress[]>([]);
+  const [orderCount, setOrderCount] = useState(0);
+  const [approvedRxCount, setApprovedRxCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -92,13 +97,27 @@ export default function CustomerAccountPage() {
   useEffect(() => {
     let active = true;
 
-    Promise.all([getCustomerProfile(), listCustomerAddresses()])
-      .then(([profRes, addrRes]) => {
+    Promise.all([
+      getCustomerProfile(),
+      listCustomerAddresses(),
+      listMyOrders().catch(() => null),
+      listMyPrescriptions().catch(() => null),
+    ])
+      .then(([profRes, addrRes, ordersRes, rxRes]) => {
         if (!active) return;
         setCustomer(profRes.data.user);
         setProfileName(profRes.data.user.name);
         setProfileEmail(profRes.data.user.email);
         setAddresses(addrRes.data.addresses);
+        if (ordersRes?.data?.orders) {
+          setOrderCount(ordersRes.data.orders.length);
+        }
+        if (rxRes?.data?.prescriptions) {
+          setApprovedRxCount(
+            rxRes.data.prescriptions.filter((p) => p.status === "auto_approved")
+              .length
+          );
+        }
       })
       .catch(() => {
         if (!active) return;
@@ -283,6 +302,73 @@ export default function CustomerAccountPage() {
           customerName={customer.name}
           customerMobile={customer.mobile}
         />
+
+        {/* Quick Overview Cards */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <Link
+            href="/orders"
+            className="group flex items-center justify-between rounded-2xl border border-slate-200 border-l-4 border-l-emerald-500 bg-white p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md"
+          >
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Total Orders
+              </p>
+              <p className="mt-1.5 text-2xl font-extrabold text-slate-900">
+                {orderCount}
+              </p>
+              <p className="mt-0.5 text-xs text-emerald-700 group-hover:underline">
+                View Order History &rarr;
+              </p>
+            </div>
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+              <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 10.5V6a3.75 3.75 0 10-7.5 0v4.5m11.356-1.993l1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 01-1.12-1.243l1.264-12A1.125 1.125 0 015.513 7.5h12.974c.576 0 1.059.435 1.119 1.007z" />
+              </svg>
+            </span>
+          </Link>
+
+          <Link
+            href="/prescriptions"
+            className="group flex items-center justify-between rounded-2xl border border-slate-200 border-l-4 border-l-sky-500 bg-white p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:shadow-md"
+          >
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                AI-Verified Rx
+              </p>
+              <p className="mt-1.5 text-2xl font-extrabold text-slate-900">
+                {approvedRxCount}
+              </p>
+              <p className="mt-0.5 text-xs text-sky-700 group-hover:underline">
+                Manage Prescriptions &rarr;
+              </p>
+            </div>
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+              <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z" />
+              </svg>
+            </span>
+          </Link>
+
+          <div className="flex items-center justify-between rounded-2xl border border-slate-200 border-l-4 border-l-indigo-500 bg-white p-5 shadow-xs">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Saved Addresses
+              </p>
+              <p className="mt-1.5 text-2xl font-extrabold text-slate-900">
+                {addresses.length}
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500">
+                5 km Delivery Locations
+              </p>
+            </div>
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+              <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+              </svg>
+            </span>
+          </div>
+        </div>
 
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>

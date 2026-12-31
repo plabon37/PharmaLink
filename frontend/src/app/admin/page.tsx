@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChangePasswordCard } from "@/components/auth/ChangePasswordCard";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
+import { PortalMenu } from "@/components/layout/PortalMenu";
 import { Button } from "@/components/ui/Button";
 import {
   EmptyState,
@@ -659,22 +660,9 @@ export default function AdminDashboardPage() {
             </div>
           </Link>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             <NotificationBell />
-            <div className="hidden text-right sm:block">
-              <p className="text-sm font-semibold text-slate-900">
-                {admin.name}
-              </p>
-              <p className="text-xs text-slate-500">{admin.email}</p>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              isLoading={isLoggingOut}
-              onClick={() => void handleLogout()}
-            >
-              Logout
-            </Button>
+            <PortalMenu />
           </div>
         </div>
       </header>

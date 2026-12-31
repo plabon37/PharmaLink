@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { getCurrentUser, type AuthUser } from "@/lib/authApi";
+import { getCurrentUser, logoutUser, type AuthUser } from "@/lib/authApi";
 
 type ModalMode = "login" | "register" | null;
 
@@ -16,6 +16,8 @@ export function PortalMenu() {
   const [modalMode, setModalMode] = useState<ModalMode>(null);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [authLoaded, setAuthLoaded] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -67,48 +69,151 @@ export function PortalMenu() {
     return () => window.removeEventListener("keydown", handleAdminShortcut);
   }, [router]);
 
+  useEffect(() => {
+    if (!dropdownOpen) return;
+    function handleOutsideClick(event: MouseEvent) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
+        setDropdownOpen(false);
+      }
+    }
+    function handleEsc(event: KeyboardEvent) {
+      if (event.key === "Escape") setDropdownOpen(false);
+    }
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEsc);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [dropdownOpen]);
+
   function navigateTo(href: string) {
     setModalMode(null);
+    setDropdownOpen(false);
     router.push(href);
   }
 
-  if (authLoaded && user?.role === "super_admin") {
-    return (
-      <Link
-        href="/admin"
-        className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
-      >
-        Admin Console
-      </Link>
-    );
+  async function handleLogout(redirectPath: string) {
+    setDropdownOpen(false);
+    try {
+      await logoutUser();
+    } finally {
+      setUser(null);
+      router.push(redirectPath);
+      router.refresh();
+    }
   }
 
-  if (authLoaded && user?.role === "pharmacy_owner") {
-    return (
-      <Link
-        href="/pharmacy/dashboard"
-        className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
-      >
-        Pharmacy Dashboard
-      </Link>
-    );
-  }
+  if (authLoaded && user) {
+    const roleLabel =
+      user.role === "super_admin"
+        ? "Admin"
+        : user.role === "pharmacy_owner"
+        ? "My Pharmacy"
+        : "My Account";
 
-  if (authLoaded && user?.role === "customer") {
+    const menuItems =
+      user.role === "super_admin"
+        ? [
+            { label: "Admin Dashboard", href: "/admin" },
+            { label: "Storefront Home", href: "/" },
+            { label: "About PharmaLink", href: "/#about-us" },
+          ]
+        : user.role === "pharmacy_owner"
+        ? [
+            { label: "Pharmacy Dashboard", href: "/pharmacy/dashboard" },
+            { label: "Orders & Fulfillment", href: "/pharmacy/orders" },
+            { label: "Medicine Inventory", href: "/pharmacy/medicines" },
+            { label: "My Profile & Map", href: "/pharmacy/profile" },
+            { label: "About PharmaLink", href: "/#about-us" },
+          ]
+        : [
+            { label: "My Profile", href: "/account" },
+            { label: "My Orders", href: "/orders" },
+            { label: "Prescriptions (AI)", href: "/prescriptions" },
+            { label: "About PharmaLink", href: "/#about-us" },
+          ];
+
+    const logoutTarget =
+      user.role === "super_admin"
+        ? "/admin/login"
+        : user.role === "pharmacy_owner"
+        ? "/pharmacy/login"
+        : "/login";
+
     return (
-      <div className="flex items-center gap-2">
-        <Link
-          href="/orders"
-          className="hidden rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 lg:inline-flex"
+      <div className="relative" ref={dropdownRef}>
+        <button
+          type="button"
+          onClick={() => setDropdownOpen((prev) => !prev)}
+          aria-expanded={dropdownOpen}
+          aria-haspopup="menu"
+          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-xs transition-all hover:border-emerald-300 hover:bg-emerald-50/60"
         >
-          My Orders
-        </Link>
-        <Link
-          href="/account"
-          className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800"
-        >
-          My Account
-        </Link>
+          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-emerald-600 to-teal-700 text-[11px] font-bold text-white">
+            {user.name?.charAt(0)?.toUpperCase() || "U"}
+          </span>
+          <span>{roleLabel}</span>
+          <svg
+            className={`h-3.5 w-3.5 text-slate-500 transition-transform ${
+              dropdownOpen ? "rotate-180" : ""
+            }`}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M19.5 8.25l-7.5 7.5-7.5-7.5"
+            />
+          </svg>
+        </button>
+
+        {dropdownOpen && (
+          <div
+            role="menu"
+            className="absolute right-0 z-50 mt-2 w-60 overflow-hidden rounded-2xl border border-slate-200 bg-white py-1.5 shadow-xl"
+          >
+            <div className="border-b border-slate-100 px-4 py-2.5">
+              <p className="truncate text-sm font-bold text-slate-900">
+                {user.name}
+              </p>
+              <p className="truncate text-[11px] text-slate-500">
+                {user.email || user.mobile}
+              </p>
+            </div>
+
+            <div className="py-1">
+              {menuItems.map((item) => (
+                <Link
+                  key={item.href + item.label}
+                  href={item.href}
+                  role="menuitem"
+                  onClick={() => setDropdownOpen(false)}
+                  className="block px-4 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-emerald-50 hover:text-emerald-800"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+
+            <div className="border-t border-slate-100 pt-1">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => void handleLogout(logoutTarget)}
+                className="w-full px-4 py-2 text-left text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-50"
+              >
+                Logout
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
