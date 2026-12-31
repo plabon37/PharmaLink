@@ -83,6 +83,13 @@ export function getCurrentUser() {
  * Frontend API / client helper: logout user. Used in: page.tsx, page.tsx, page.tsx, page.tsx.
  */
 export function logoutUser() {
+  if (typeof window !== "undefined") {
+    try {
+      localStorage.removeItem("pharmalink_customer_location");
+    } catch {
+      // Ignore storage errors
+    }
+  }
   return apiRequest<null>("/auth/logout", {
     method: "POST",
   });

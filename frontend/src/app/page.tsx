@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
@@ -9,6 +9,7 @@ import { PortalMenu } from "@/components/layout/PortalMenu";
 import { EmptyState, ErrorBanner, SkeletonCard } from "@/components/ui/Feedback";
 import { Input } from "@/components/ui/Input";
 import { ApiClientError } from "@/lib/api";
+import { getCurrentUser } from "@/lib/authApi";
 import {
   NearbyPharmacyCard,
   NominatimPlace,
@@ -96,33 +97,32 @@ export default function CustomerHomePage() {
   const [hasSearched, setHasSearched] = useState(false);
   const [loadingNearby, setLoadingNearby] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    getPublicWebsiteContent()
-      .then((res) => {
-        if (active && res.data.content) {
-          setContent(res.data.content);
-        }
-      })
-      .catch(() => {
-        // Fallback to default content silently
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const customerUserIdRef = useRef<string | null>(null);
 
   const fetchNearby = useCallback(
-    async (lat: number, lng: number, label: string) => {
+    async (
+      lat: number,
+      lng: number,
+      label: string,
+      userIdOverride?: string | null
+    ) => {
       setLoadingNearby(true);
       setLocationError(null);
       setHasSearched(true);
       setSelectedCoords({ lat, lng, label });
+      const activeUserId =
+        userIdOverride !== undefined
+          ? userIdOverride
+          : customerUserIdRef.current;
       try {
         localStorage.setItem(
           "pharmalink_customer_location",
-          JSON.stringify({ lat, lng, label })
+          JSON.stringify({
+            ...(activeUserId ? { userId: activeUserId } : {}),
+            lat,
+            lng,
+            label,
+          })
         );
       } catch {
         // Ignore storage errors
@@ -144,6 +144,64 @@ export default function CustomerHomePage() {
     },
     []
   );
+
+  useEffect(() => {
+    let active = true;
+    getPublicWebsiteContent()
+      .then((res) => {
+        if (active && res.data.content) {
+          setContent(res.data.content);
+        }
+      })
+      .catch(() => {
+        // Fallback to default content silently
+      });
+
+    getCurrentUser()
+      .then((res) => {
+        if (!active) return;
+        const user = res.data.user;
+        if (user.role !== "customer") return;
+        customerUserIdRef.current = user.id;
+
+        try {
+          const raw = localStorage.getItem("pharmalink_customer_location");
+          if (!raw) return;
+          const saved = JSON.parse(raw) as {
+            userId?: string;
+            lat?: number;
+            lng?: number;
+            label?: string;
+          };
+          if (saved.userId && saved.userId !== user.id) {
+            localStorage.removeItem("pharmalink_customer_location");
+            return;
+          }
+          if (
+            typeof saved.lat === "number" &&
+            typeof saved.lng === "number"
+          ) {
+            setMapLat(saved.lat);
+            setMapLng(saved.lng);
+            void fetchNearby(
+              saved.lat,
+              saved.lng,
+              saved.label || "Saved Location",
+              user.id
+            );
+          }
+        } catch {
+          // Ignore malformed localStorage
+        }
+      })
+      .catch(() => {
+        // Not logged in; do not auto-request or auto-load location
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [fetchNearby]);
 
   const handleUseBrowserLocation = () => {
     if (!navigator.geolocation) {
