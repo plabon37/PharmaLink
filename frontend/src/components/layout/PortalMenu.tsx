@@ -113,7 +113,7 @@ export function PortalMenu() {
         ? "Admin"
         : user.role === "pharmacy_owner"
         ? "My Pharmacy"
-        : "My Account";
+        : user.name || "Customer";
 
     const menuItems =
       user.role === "super_admin"
