@@ -74,10 +74,10 @@ export function BaseLayout({ children }: { children: React.ReactNode }) {
               </span>
             )}
             <div>
-              <span className="block text-lg font-bold tracking-tight text-slate-900">
+              <span className="block text-base font-bold tracking-tight text-slate-900 sm:text-lg">
                 {content.siteName}
               </span>
-              <span className="block text-xs font-medium text-emerald-700">
+              <span className="hidden text-xs font-medium text-emerald-700 sm:block">
                 {content.siteTagline || "Trusted Pharmacy Marketplace"}
               </span>
             </div>
@@ -110,7 +110,7 @@ export function BaseLayout({ children }: { children: React.ReactNode }) {
             </Link>
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2.5">
             <NotificationBell />
             <CartNavLink />
             <PortalMenu />
@@ -201,7 +201,7 @@ export function BaseLayout({ children }: { children: React.ReactNode }) {
         <div className="mx-auto w-full max-w-[1440px] px-4 py-10 sm:px-6 lg:px-10">
           <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-1.5 sm:gap-2.5">
                 {content.logoUrl ? (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img

@@ -176,18 +176,18 @@ export function HeroSlider({
       </div>
 
       {/* Foreground Content */}
-      <div className="relative z-10 mx-auto w-full max-w-[1440px] px-4 py-16 sm:px-6 sm:py-20 lg:px-10 lg:py-24">
-        <div className="max-w-3xl space-y-6">
+      <div className="relative z-10 mx-auto w-full max-w-[1440px] px-4 py-12 sm:px-6 sm:py-20 lg:px-10 lg:py-24">
+        <div className="max-w-3xl space-y-5 sm:space-y-6">
           <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/35 bg-emerald-950/60 px-3.5 py-1.5 text-xs font-semibold text-emerald-200 backdrop-blur-xs">
             <span className="h-2 w-2 rounded-full bg-emerald-400" />
             {currentSlide.badge}
           </span>
 
-          <h1 className="text-3xl font-extrabold tracking-tight text-white drop-shadow-xs sm:text-5xl lg:text-[3.25rem] lg:leading-[1.12]">
+          <h1 className="text-2xl font-extrabold tracking-tight text-white drop-shadow-xs sm:text-5xl lg:text-[3.25rem] lg:leading-[1.12]">
             {currentSlide.title}
           </h1>
 
-          <p className="max-w-2xl text-base leading-relaxed text-slate-200 sm:text-lg">
+          <p className="max-w-2xl text-sm leading-relaxed text-slate-200 sm:text-lg">
             {currentSlide.subtitle}
           </p>
 
@@ -206,7 +206,7 @@ export function HeroSlider({
             </a>
           </div>
 
-          <div className="grid max-w-lg grid-cols-3 gap-4 border-t border-white/15 pt-5">
+          <div className="grid max-w-lg grid-cols-3 gap-2 border-t border-white/15 pt-5 sm:gap-4">
             <div>
               <p className="text-xl font-extrabold text-white">5 km</p>
               <p className="text-xs text-slate-300">Verified Radius</p>
@@ -230,7 +230,7 @@ export function HeroSlider({
             type="button"
             onClick={goPrev}
             aria-label="Previous slide"
-            className="absolute left-3 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-slate-950/55 text-lg text-white opacity-0 backdrop-blur-xs transition-opacity hover:bg-slate-950/85 group-hover:opacity-100"
+            className="hidden sm:flex absolute left-3 top-1/2 z-20 h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-slate-950/55 text-lg text-white opacity-0 backdrop-blur-xs transition-opacity hover:bg-slate-950/85 group-hover:opacity-100"
           >
             ‹
           </button>

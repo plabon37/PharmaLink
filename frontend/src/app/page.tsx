@@ -272,10 +272,10 @@ export default function CustomerHomePage() {
               </span>
             )}
             <div>
-              <span className="block text-lg font-bold tracking-tight text-slate-900">
+              <span className="block text-base font-bold tracking-tight text-slate-900 sm:text-lg">
                 {content.siteName}
               </span>
-              <span className="block text-xs font-medium text-emerald-700">
+              <span className="hidden text-xs font-medium text-emerald-700 sm:block">
                 {content.siteTagline || "Trusted Pharmacy Marketplace"}
               </span>
             </div>
@@ -296,7 +296,7 @@ export default function CustomerHomePage() {
             </a>
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2.5">
             <NotificationBell />
             <CartNavLink />
             <PortalMenu />

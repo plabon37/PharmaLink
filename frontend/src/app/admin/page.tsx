@@ -651,10 +651,10 @@ export default function AdminDashboardPage() {
               P
             </span>
             <div>
-              <span className="block text-base font-bold text-slate-900">
+              <span className="block max-w-[140px] truncate text-sm font-bold text-slate-900 sm:max-w-none sm:text-base">
                 PharmaLink Admin
               </span>
-              <span className="block text-[11px] font-medium text-emerald-700">
+              <span className="hidden text-[11px] font-medium text-emerald-700 sm:block">
                 Super Admin Dashboard
               </span>
             </div>

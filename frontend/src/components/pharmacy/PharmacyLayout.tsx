@@ -64,11 +64,11 @@ export function PharmacyLayout({ children }: PharmacyLayoutProps) {
                   {pharmacy?.name?.charAt(0)?.toUpperCase() || "P"}
                 </span>
               )}
-              <div>
-                <span className="block text-base font-bold tracking-tight text-slate-900">
+              <div className="min-w-0">
+                <span className="block max-w-[125px] truncate text-sm font-bold tracking-tight text-slate-900 sm:max-w-[220px] sm:text-base">
                   {pharmacy?.name || "PharmaLink"}
                 </span>
-                <span className="block text-[11px] font-medium text-emerald-700">
+                <span className="hidden text-[11px] font-medium text-emerald-700 sm:block">
                   Pharmacy Portal
                 </span>
               </div>
@@ -97,7 +97,7 @@ export function PharmacyLayout({ children }: PharmacyLayoutProps) {
             </nav>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3">
             <NotificationBell />
             <PortalMenu />
             <button

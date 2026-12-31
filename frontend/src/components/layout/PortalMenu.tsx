@@ -154,10 +154,12 @@ export function PortalMenu() {
           aria-haspopup="menu"
           className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-xs transition-all hover:border-emerald-300 hover:bg-emerald-50/60"
         >
-          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-emerald-600 to-teal-700 text-[11px] font-bold text-white">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-600 to-teal-700 text-[11px] font-bold text-white">
             {user.name?.charAt(0)?.toUpperCase() || "U"}
           </span>
-          <span>{roleLabel}</span>
+          <span className="max-w-[96px] truncate sm:max-w-[160px]">
+            {roleLabel}
+          </span>
           <svg
             className={`h-3.5 w-3.5 text-slate-500 transition-transform ${
               dropdownOpen ? "rotate-180" : ""
