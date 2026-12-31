@@ -645,8 +645,8 @@ export default function AdminDashboardPage() {
   return (
     <div className="flex min-h-screen w-full flex-col bg-transparent text-slate-900">
       <header className="sticky top-0 z-30 border-b border-white/60 bg-white/75 shadow-xs backdrop-blur-xl">
-        <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between px-4 py-3.5 sm:px-6 lg:px-10">
-          <Link href="/" className="flex items-center gap-2.5">
+        <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-2 px-3 py-3 sm:px-6 sm:py-3.5 lg:px-10">
+          <Link href="/" className="flex min-w-0 items-center gap-2 sm:gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-base font-bold text-white">
               P
             </span>
@@ -660,7 +660,7 @@ export default function AdminDashboardPage() {
             </div>
           </Link>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <NotificationBell />
             <PortalMenu />
           </div>
@@ -796,7 +796,7 @@ export default function AdminDashboardPage() {
                       >
                         <div className="space-y-4">
                           <div className="flex items-start justify-between gap-3">
-                            <div className="flex items-center gap-3">
+                            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img
                                 src={item.logoUrl}

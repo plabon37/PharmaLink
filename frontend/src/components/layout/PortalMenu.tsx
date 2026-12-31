@@ -152,12 +152,12 @@ export function PortalMenu() {
           onClick={() => setDropdownOpen((prev) => !prev)}
           aria-expanded={dropdownOpen}
           aria-haspopup="menu"
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 shadow-xs transition-all hover:border-emerald-300 hover:bg-emerald-50/60"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-800 shadow-xs transition-all hover:border-emerald-300 hover:bg-emerald-50/60 sm:gap-2 sm:px-3"
         >
           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-600 to-teal-700 text-[11px] font-bold text-white">
             {user.name?.charAt(0)?.toUpperCase() || "U"}
           </span>
-          <span className="max-w-[96px] truncate sm:max-w-[160px]">
+          <span className="hidden max-w-[140px] truncate sm:inline sm:max-w-[180px]">
             {roleLabel}
           </span>
           <svg
@@ -223,18 +223,18 @@ export function PortalMenu() {
 
   return (
     <>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5 sm:gap-2">
         <button
           type="button"
           onClick={() => setModalMode("login")}
-          className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+          className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 transition-colors hover:bg-slate-50 sm:px-3.5 sm:py-2 sm:text-xs"
         >
           Sign In
         </button>
         <button
           type="button"
           onClick={() => setModalMode("register")}
-          className="rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-700"
+          className="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-emerald-700 sm:px-3.5 sm:py-2 sm:text-xs"
         >
           Register
         </button>

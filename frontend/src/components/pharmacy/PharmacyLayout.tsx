@@ -46,26 +46,26 @@ export function PharmacyLayout({ children }: PharmacyLayoutProps) {
   return (
     <div className="flex min-h-screen w-full flex-col bg-transparent text-slate-900">
       <header className="sticky top-0 z-40 w-full border-b border-white/60 bg-white/80 shadow-xs backdrop-blur-xl">
-        <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-10">
-          <div className="flex items-center gap-6">
+        <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-6 sm:py-3.5 lg:px-10">
+          <div className="flex min-w-0 flex-1 items-center gap-6">
             <Link
               href="/pharmacy/dashboard"
-              className="flex shrink-0 items-center gap-2.5"
+              className="flex min-w-0 items-center gap-2 sm:gap-2.5"
             >
               {pharmacy?.logoUrl ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
                   src={pharmacy.logoUrl}
                   alt={pharmacy.name}
-                  className="h-9 w-9 rounded-xl border border-slate-200 object-cover"
+                  className="h-8 w-8 shrink-0 rounded-xl border border-slate-200 object-cover sm:h-9 sm:w-9"
                 />
               ) : (
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-base font-bold text-white shadow-sm">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-sm font-bold text-white shadow-sm sm:h-9 sm:w-9 sm:text-base">
                   {pharmacy?.name?.charAt(0)?.toUpperCase() || "P"}
                 </span>
               )}
               <div className="min-w-0">
-                <span className="block max-w-[125px] truncate text-sm font-bold tracking-tight text-slate-900 sm:max-w-[220px] sm:text-base">
+                <span className="block truncate text-sm font-bold tracking-tight text-slate-900 sm:text-base">
                   {pharmacy?.name || "PharmaLink"}
                 </span>
                 <span className="hidden text-[11px] font-medium text-emerald-700 sm:block">
@@ -97,7 +97,7 @@ export function PharmacyLayout({ children }: PharmacyLayoutProps) {
             </nav>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
             <NotificationBell />
             <PortalMenu />
             <button

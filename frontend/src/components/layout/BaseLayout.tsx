@@ -59,8 +59,8 @@ export function BaseLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen w-full flex-col bg-transparent text-slate-900">
       <header className="sticky top-0 z-40 w-full border-b border-white/60 bg-white/75 shadow-xs backdrop-blur-xl">
-        <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between px-4 py-3.5 sm:px-6 lg:px-10">
-          <Link href="/" className="flex items-center gap-3">
+        <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-2 px-3 py-3 sm:px-6 sm:py-3.5 lg:px-10">
+          <Link href="/" className="flex min-w-0 items-center gap-2 sm:gap-3">
             {content.logoUrl ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
@@ -110,7 +110,7 @@ export function BaseLayout({ children }: { children: React.ReactNode }) {
             </Link>
           </nav>
 
-          <div className="flex items-center gap-1.5 sm:gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             <NotificationBell />
             <CartNavLink />
             <PortalMenu />
@@ -201,7 +201,7 @@ export function BaseLayout({ children }: { children: React.ReactNode }) {
         <div className="mx-auto w-full max-w-[1440px] px-4 py-10 sm:px-6 lg:px-10">
           <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <div className="flex items-center gap-1.5 sm:gap-2.5">
+              <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
                 {content.logoUrl ? (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
