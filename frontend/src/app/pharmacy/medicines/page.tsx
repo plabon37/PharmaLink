@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { PharmacyLayout } from "@/components/pharmacy/PharmacyLayout";
 import { Button } from "@/components/ui/Button";
 import {
@@ -29,8 +29,11 @@ import { PharmacyProfile, getMyPharmacy } from "@/lib/pharmacyApi";
 /**
  * Next.js page component: pharmacy medicines page.
  */
-export default function PharmacyMedicinesPage() {
+function PharmacyMedicinesContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const targetMedicineId = searchParams.get("medicineId");
+  const handledTargetRef = useRef<string | null>(null);
   const [pharmacy, setPharmacy] = useState<PharmacyProfile | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
 
@@ -117,12 +120,28 @@ export default function PharmacyMedicinesPage() {
     if (!pharmacy) return;
     let active = true;
 
-    listMyMedicines(debouncedSearch, page, 10)
+    listMyMedicines(debouncedSearch, page, targetMedicineId ? 50 : 10)
       .then((res) => {
         if (!active) return;
         setMedicines(res.data.items);
         setTotalPages(res.data.pagination.totalPages);
         setErrorMessage(null);
+
+        if (
+          targetMedicineId &&
+          handledTargetRef.current !== targetMedicineId
+        ) {
+          const match = res.data.items.find((m) => m.id === targetMedicineId);
+          if (match) {
+            handledTargetRef.current = targetMedicineId;
+            openEditModal(match);
+            window.setTimeout(() => {
+              document
+                .getElementById(`med-row-${targetMedicineId}`)
+                ?.scrollIntoView({ behavior: "smooth", block: "center" });
+            }, 150);
+          }
+        }
       })
       .catch((err: unknown) => {
         if (!active) return;
@@ -139,7 +158,7 @@ export default function PharmacyMedicinesPage() {
     return () => {
       active = false;
     };
-  }, [pharmacy, debouncedSearch, page]);
+  }, [pharmacy, debouncedSearch, page, targetMedicineId]);
 
   const openAddModal = () => {
     setEditingMed(null);
@@ -400,7 +419,15 @@ export default function PharmacyMedicinesPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {medicines.map((med) => (
-                      <tr key={med.id} className="hover:bg-slate-50/70">
+                      <tr
+                        key={med.id}
+                        id={`med-row-${med.id}`}
+                        className={
+                          targetMedicineId === med.id
+                            ? "bg-emerald-50/80 ring-2 ring-inset ring-emerald-500"
+                            : "hover:bg-slate-50/70"
+                        }
+                      >
                         <td className="px-5 py-4">
                           <div className="flex items-center gap-3">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -734,5 +761,22 @@ export default function PharmacyMedicinesPage() {
         </div>
       )}
     </PharmacyLayout>
+  );
+}
+
+/**
+ * Next.js page component: pharmacy medicines page.
+ */
+export default function PharmacyMedicinesPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-transparent">
+          <LoadingSpinner label="Loading Medicine Inventory..." />
+        </div>
+      }
+    >
+      <PharmacyMedicinesContent />
+    </Suspense>
   );
 }

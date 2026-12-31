@@ -288,9 +288,14 @@ export default function PharmacyAlertsPage() {
                             className="h-10 w-10 rounded-lg border border-slate-200 object-cover"
                           />
                           <div>
-                            <p className="font-bold text-slate-900">
+                            <Link
+                              href={`/pharmacy/medicines?medicineId=${encodeURIComponent(
+                                med.id
+                              )}`}
+                              className="font-bold text-slate-900 hover:text-emerald-700 hover:underline"
+                            >
                               {med.name} ({med.strength})
-                            </p>
+                            </Link>
                             <p className="text-xs text-slate-500">
                               {med.genericName}
                             </p>
@@ -328,9 +333,13 @@ export default function PharmacyAlertsPage() {
                             +20 Restock
                           </Button>
                         ) : (
-                          <Link href="/pharmacy/medicines">
+                          <Link
+                            href={`/pharmacy/medicines?medicineId=${encodeURIComponent(
+                              med.id
+                            )}`}
+                          >
                             <Button size="sm" variant="outline">
-                              Update in Catalogue
+                              Update Medicine
                             </Button>
                           </Link>
                         )}

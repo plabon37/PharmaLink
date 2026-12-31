@@ -18,26 +18,37 @@ function resolveNotificationHref(
   item: NotificationItem,
   pathname: string
 ): string {
+  const idParam = item.relatedEntityId
+    ? encodeURIComponent(item.relatedEntityId)
+    : "";
+
   switch (item.type) {
     case "new_order":
-      return "/pharmacy/orders?status=pending";
+      return idParam
+        ? `/pharmacy/orders?status=pending&orderId=${idParam}`
+        : "/pharmacy/orders?status=pending";
     case "low_stock":
     case "medicine_expiry":
-      return "/pharmacy/alerts";
+      return idParam
+        ? `/pharmacy/medicines?medicineId=${idParam}`
+        : "/pharmacy/alerts";
     case "new_pharmacy_application":
       return "/admin?tab=pharmacies&status=pending";
+    case "subscription_expiring":
+    case "subscription_expired":
+      return "/pharmacy/dashboard?renew=1";
     case "order_confirmed":
       return pathname.startsWith("/pharmacy")
-        ? "/pharmacy/orders?status=confirmed"
-        : "/orders";
+        ? `/pharmacy/orders?status=confirmed${idParam ? `&orderId=${idParam}` : ""}`
+        : `/orders${idParam ? `?orderId=${idParam}` : ""}`;
     case "order_delivered":
       return pathname.startsWith("/pharmacy")
-        ? "/pharmacy/orders?status=delivered"
-        : "/orders";
+        ? `/pharmacy/orders?status=delivered${idParam ? `&orderId=${idParam}` : ""}`
+        : `/orders${idParam ? `?orderId=${idParam}` : ""}`;
     case "order_cancelled":
       return pathname.startsWith("/pharmacy")
-        ? "/pharmacy/orders?status=cancelled"
-        : "/orders";
+        ? `/pharmacy/orders?status=cancelled${idParam ? `&orderId=${idParam}` : ""}`
+        : `/orders${idParam ? `?orderId=${idParam}` : ""}`;
     default:
       if (pathname.startsWith("/pharmacy")) return "/pharmacy/dashboard";
       if (pathname.startsWith("/admin")) return "/admin";
@@ -131,21 +142,8 @@ export function NotificationBell() {
       }
     }
 
-    try {
-      sessionStorage.setItem(
-        `pharmalink_notification_${item.id}`,
-        JSON.stringify({ ...item, isRead: true })
-      );
-    } catch {
-      // ignore
-    }
-
     setOpen(false);
-    router.push(
-      `/notifications/${encodeURIComponent(item.id)}?from=${encodeURIComponent(
-        pathname || "/"
-      )}`
-    );
+    router.push(resolveNotificationHref(item, pathname));
   };
 
   const handleMarkAllRead = async () => {

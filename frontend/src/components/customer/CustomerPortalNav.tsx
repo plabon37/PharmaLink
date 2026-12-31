@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { NotificationBell } from "@/components/notifications/NotificationBell";
 
 interface CustomerPortalNavProps {
   customerName?: string;
@@ -50,12 +49,6 @@ export function CustomerPortalNav({
                   Registered Mobile: {customerMobile}
                 </p>
               ) : null}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 self-start sm:self-center">
-            <div className="rounded-xl border border-white/15 bg-white/10 p-1 backdrop-blur-xs">
-              <NotificationBell />
             </div>
           </div>
         </div>

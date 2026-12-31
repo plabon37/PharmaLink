@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PortalMenu } from "@/components/layout/PortalMenu";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
+import { PharmacyProfile, getMyPharmacy } from "@/lib/pharmacyApi";
 
 const PHARMACY_NAV_LINKS = [
   { href: "/pharmacy/dashboard", label: "Dashboard" },
@@ -26,6 +27,21 @@ interface PharmacyLayoutProps {
 export function PharmacyLayout({ children }: PharmacyLayoutProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [pharmacy, setPharmacy] = useState<PharmacyProfile | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getMyPharmacy()
+      .then((res) => {
+        if (active) setPharmacy(res.data.pharmacy);
+      })
+      .catch(() => {
+        // Ignore if not authenticated
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-transparent text-slate-900">
@@ -36,12 +52,21 @@ export function PharmacyLayout({ children }: PharmacyLayoutProps) {
               href="/pharmacy/dashboard"
               className="flex shrink-0 items-center gap-2.5"
             >
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-base font-bold text-white shadow-sm">
-                P
-              </span>
+              {pharmacy?.logoUrl ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={pharmacy.logoUrl}
+                  alt={pharmacy.name}
+                  className="h-9 w-9 rounded-xl border border-slate-200 object-cover"
+                />
+              ) : (
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 text-base font-bold text-white shadow-sm">
+                  {pharmacy?.name?.charAt(0)?.toUpperCase() || "P"}
+                </span>
+              )}
               <div>
                 <span className="block text-base font-bold tracking-tight text-slate-900">
-                  PharmaLink
+                  {pharmacy?.name || "PharmaLink"}
                 </span>
                 <span className="block text-[11px] font-medium text-emerald-700">
                   Pharmacy Portal

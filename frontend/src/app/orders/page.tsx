@@ -27,6 +27,7 @@ function CustomerOrdersContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const justPlaced = searchParams.get("placed") === "1";
+  const targetOrderId = searchParams.get("orderId");
 
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -136,7 +137,12 @@ function CustomerOrdersContent() {
             {orders.map((order) => (
               <div
                 key={order.id}
-                className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs"
+                id={`order-card-${order.id}`}
+                className={`rounded-2xl border bg-white p-6 shadow-xs ${
+                  targetOrderId === order.id
+                    ? "border-emerald-500 ring-2 ring-emerald-400"
+                    : "border-slate-200"
+                }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                   <div>
