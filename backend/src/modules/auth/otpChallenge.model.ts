@@ -1,0 +1,67 @@
+import mongoose, { Document, Model, Schema } from "mongoose";
+
+export type OtpPurpose = "admin_login" | "admin_password_reset";
+
+export interface IOtpChallenge extends Document {
+  _id: mongoose.Types.ObjectId;
+  userId: mongoose.Types.ObjectId;
+  purpose: OtpPurpose;
+  otpHash: string;
+  expiresAt: Date;
+  resendAvailableAt: Date;
+  attempts: number;
+  maxAttempts: number;
+  consumedAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const otpChallengeSchema = new Schema<IOtpChallenge>(
+  {
+    userId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      index: true,
+    },
+    purpose: {
+      type: String,
+      enum: ["admin_login", "admin_password_reset"],
+      required: true,
+      index: true,
+    },
+    otpHash: {
+      type: String,
+      required: true,
+    },
+    expiresAt: {
+      type: Date,
+      required: true,
+    },
+    resendAvailableAt: {
+      type: Date,
+      required: true,
+    },
+    attempts: {
+      type: Number,
+      default: 0,
+    },
+    maxAttempts: {
+      type: Number,
+      default: 5,
+    },
+    consumedAt: {
+      type: Date,
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
+
+// Automatically clean up expired OTP challenges after 24 hours.
+otpChallengeSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 86400 });
+
+export const OtpChallengeModel: Model<IOtpChallenge> =
+  mongoose.models.OtpChallenge ||
+  mongoose.model<IOtpChallenge>("OtpChallenge", otpChallengeSchema);
