@@ -3,22 +3,93 @@ import { AppError } from "../../utils/AppError";
 import { MedicineModel } from "../medicines/medicine.model";
 import { PharmacyModel } from "../pharmacies/pharmacy.model";
 import { computePharmacyOperationalStatus } from "../pharmacies/pharmacyStatus";
-import { CartModel, ICart } from "./cart.model";
+import { CartModel, ICart, ICartItem } from "./cart.model";
+
+const GUEST_CART_TTL_MS = 2 * 24 * 60 * 60 * 1000; // 2 days
 
 export interface CartOwnerIdentity {
   customerId?: string;
   guestKey?: string;
 }
 
+function getGuestExpiryDate(): Date {
+  return new Date(Date.now() + GUEST_CART_TTL_MS);
+}
+
 /**
- * Backend service: find cart by owner.
+ * Restore reserved stock back to MedicineModel for a list of cart items.
+ */
+async function restoreCartItemsStock(items: ICartItem[]): Promise<void> {
+  for (const item of items) {
+    if (item.quantity > 0) {
+      await MedicineModel.updateOne(
+        { _id: item.medicineId },
+        { $inc: { stockQty: item.quantity } }
+      );
+    }
+  }
+}
+
+/**
+ * Atomically reserve (decrement) stockQty on MedicineModel.
+ */
+async function reserveMedicineStock(
+  medicineId: string | mongoose.Types.ObjectId,
+  quantity: number
+) {
+  const now = new Date();
+  return MedicineModel.findOneAndUpdate(
+    {
+      _id: medicineId,
+      isDeleted: false,
+      expiryDate: { $gt: now },
+      stockQty: { $gte: quantity },
+    },
+    { $inc: { stockQty: -quantity } },
+    { new: true }
+  ).lean();
+}
+
+/**
+ * Restore stock and delete all expired guest carts (older than 2 days).
+ */
+export async function cleanupExpiredGuestCarts(): Promise<number> {
+  const now = new Date();
+  const expiredCarts = await CartModel.find({
+    guestKey: { $exists: true, $ne: null },
+    expiresAt: { $lte: now },
+  });
+
+  for (const cart of expiredCarts) {
+    if (cart.items.length > 0) {
+      await restoreCartItemsStock(cart.items);
+    }
+    await CartModel.deleteOne({ _id: cart._id });
+  }
+
+  return expiredCarts.length;
+}
+
+/**
+ * Backend service: find cart by owner (auto-restores & clears expired guest carts).
  */
 async function findCartByOwner(owner: CartOwnerIdentity): Promise<ICart | null> {
   if (owner.customerId) {
     return CartModel.findOne({ customerId: owner.customerId });
   }
   if (owner.guestKey) {
-    return CartModel.findOne({ guestKey: owner.guestKey });
+    const cart = await CartModel.findOne({ guestKey: owner.guestKey });
+    if (!cart) return null;
+
+    if (cart.expiresAt && cart.expiresAt <= new Date()) {
+      if (cart.items.length > 0) {
+        await restoreCartItemsStock(cart.items);
+      }
+      await CartModel.deleteOne({ _id: cart._id });
+      return null;
+    }
+
+    return cart;
   }
   return null;
 }
@@ -40,6 +111,7 @@ async function getOrCreateCart(owner: CartOwnerIdentity): Promise<ICart> {
     return CartModel.create({
       guestKey: owner.guestKey,
       items: [],
+      expiresAt: getGuestExpiryDate(),
     });
   }
   throw new AppError("Cart session could not be initialized.", 400);
@@ -93,11 +165,11 @@ export async function formatCartResponse(cart: ICart | null) {
   const formattedItems = cart.items
     .map((item) => {
       const med = medMap.get(item.medicineId.toString());
-      if (!med) return null;
+      if (!med || item.quantity <= 0) return null;
 
-      const qty = Math.min(item.quantity, med.stockQty);
-      if (qty <= 0) return null;
-
+      const qty = item.quantity;
+      const remainingStock = med.stockQty;
+      const maxStock = qty + remainingStock;
       const lineTotal = Number((med.price * qty).toFixed(2));
       subtotal += lineTotal;
       totalItems += qty;
@@ -113,7 +185,8 @@ export async function formatCartResponse(cart: ICart | null) {
         imageUrl: med.imageUrl,
         unitPrice: med.price,
         quantity: qty,
-        maxStock: med.stockQty,
+        remainingStock,
+        maxStock,
         prescriptionRequired: med.prescriptionRequired,
         lineTotal,
       };
@@ -149,7 +222,7 @@ export async function getCartForOwner(owner: CartOwnerIdentity) {
 }
 
 /**
- * Backend service: add item to cart. Used in: cart.controller.ts.
+ * Backend service: add item to cart (reserves stock immediately). Used in: cart.controller.ts.
  */
 export async function addItemToCart(
   owner: CartOwnerIdentity,
@@ -227,38 +300,57 @@ export async function addItemToCart(
     );
   }
 
-  if (isDifferentPharmacy && input.replaceCart) {
-    cart.items = [];
+  const reserved = await reserveMedicineStock(medicine._id, input.quantity);
+  if (!reserved) {
+    const latest = await MedicineModel.findById(medicine._id)
+      .select("stockQty")
+      .lean();
+    const available = latest?.stockQty ?? 0;
+    throw new AppError(
+      available === 0
+        ? "This medicine is currently out of stock."
+        : `Only ${available} unit(s) available in stock.`,
+      400
+    );
   }
 
-  cart.pharmacyId = pharmacy._id;
-
-  const existingIdx = cart.items.findIndex(
-    (item) => item.medicineId.toString() === medicine._id.toString()
-  );
-
-  if (existingIdx >= 0) {
-    const nextQty = cart.items[existingIdx].quantity + input.quantity;
-    if (nextQty > medicine.stockQty) {
-      throw new AppError(
-        `Cannot exceed available stock (${medicine.stockQty} units).`,
-        400
-      );
+  try {
+    if (isDifferentPharmacy && input.replaceCart) {
+      await restoreCartItemsStock(cart.items);
+      cart.items = [];
     }
-    cart.items[existingIdx].quantity = nextQty;
-  } else {
-    cart.items.push({
-      medicineId: medicine._id,
-      quantity: input.quantity,
-    });
-  }
 
-  await cart.save();
-  return formatCartResponse(cart);
+    cart.pharmacyId = pharmacy._id;
+    if (owner.guestKey) {
+      cart.expiresAt = getGuestExpiryDate();
+    }
+
+    const existingIdx = cart.items.findIndex(
+      (item) => item.medicineId.toString() === medicine._id.toString()
+    );
+
+    if (existingIdx >= 0) {
+      cart.items[existingIdx].quantity += input.quantity;
+    } else {
+      cart.items.push({
+        medicineId: medicine._id,
+        quantity: input.quantity,
+      });
+    }
+
+    await cart.save();
+    return formatCartResponse(cart);
+  } catch (error) {
+    await MedicineModel.updateOne(
+      { _id: medicine._id },
+      { $inc: { stockQty: input.quantity } }
+    );
+    throw error;
+  }
 }
 
 /**
- * Backend service: update cart item quantity. Used in: cart.controller.ts.
+ * Backend service: update cart item quantity (adjusts reserved stock). Used in: cart.controller.ts.
  */
 export async function updateCartItemQuantity(
   owner: CartOwnerIdentity,
@@ -274,40 +366,64 @@ export async function updateCartItemQuantity(
     throw new AppError("Cart is empty.", 404);
   }
 
-  if (quantity === 0) {
-    cart.items = cart.items.filter(
-      (item) => item.medicineId.toString() !== medicineId
-    );
-    if (cart.items.length === 0) {
-      cart.pharmacyId = undefined;
-    }
-    await cart.save();
-    return formatCartResponse(cart);
-  }
-
-  const medicine = await MedicineModel.findOne({
-    _id: medicineId,
-    isDeleted: false,
-    expiryDate: { $gt: new Date() },
-  }).lean();
-
-  if (!medicine) {
-    throw new AppError("Medicine is no longer available.", 404);
-  }
-
-  if (quantity > medicine.stockQty) {
-    throw new AppError(
-      `Only ${medicine.stockQty} unit(s) available in stock.`,
-      400
-    );
-  }
-
   const item = cart.items.find((i) => i.medicineId.toString() === medicineId);
   if (!item) {
     throw new AppError("Item not found in cart.", 404);
   }
 
+  if (quantity === 0) {
+    const qtyToRestore = item.quantity;
+    cart.items = cart.items.filter(
+      (i) => i.medicineId.toString() !== medicineId
+    );
+    if (cart.items.length === 0) {
+      cart.pharmacyId = undefined;
+    }
+    if (owner.guestKey) {
+      cart.expiresAt = getGuestExpiryDate();
+    }
+    await cart.save();
+    await MedicineModel.updateOne(
+      { _id: medicineId },
+      { $inc: { stockQty: qtyToRestore } }
+    );
+    return formatCartResponse(cart);
+  }
+
+  const delta = quantity - item.quantity;
+
+  if (delta > 0) {
+    const reserved = await reserveMedicineStock(medicineId, delta);
+    if (!reserved) {
+      const latest = await MedicineModel.findOne({
+        _id: medicineId,
+        isDeleted: false,
+        expiryDate: { $gt: new Date() },
+      })
+        .select("stockQty")
+        .lean();
+
+      if (!latest) {
+        throw new AppError("Medicine is no longer available.", 404);
+      }
+
+      const maxAllowed = item.quantity + latest.stockQty;
+      throw new AppError(
+        `Only ${latest.stockQty} additional unit(s) available in stock (maximum ${maxAllowed}).`,
+        400
+      );
+    }
+  } else if (delta < 0) {
+    await MedicineModel.updateOne(
+      { _id: medicineId },
+      { $inc: { stockQty: -delta } }
+    );
+  }
+
   item.quantity = quantity;
+  if (owner.guestKey) {
+    cart.expiresAt = getGuestExpiryDate();
+  }
   await cart.save();
   return formatCartResponse(cart);
 }
@@ -323,13 +439,19 @@ export async function removeCartItem(
 }
 
 /**
- * Backend service: clear cart for owner. Used in: cart.controller.ts.
+ * Backend service: clear cart for owner and restore reserved stock. Used in: cart.controller.ts.
  */
 export async function clearCartForOwner(owner: CartOwnerIdentity) {
   const cart = await findCartByOwner(owner);
   if (cart) {
+    if (cart.items.length > 0) {
+      await restoreCartItemsStock(cart.items);
+    }
     cart.items = [];
     cart.pharmacyId = undefined;
+    if (owner.guestKey) {
+      cart.expiresAt = getGuestExpiryDate();
+    }
     await cart.save();
   }
   return formatCartResponse(null);
@@ -345,10 +467,18 @@ export async function mergeGuestCartToCustomer(
   if (!guestKey) return;
 
   const guestCart = await CartModel.findOne({ guestKey });
-  if (!guestCart || guestCart.items.length === 0) {
-    if (guestCart) {
-      await CartModel.deleteOne({ _id: guestCart._id });
+  if (!guestCart) return;
+
+  if (guestCart.expiresAt && guestCart.expiresAt <= new Date()) {
+    if (guestCart.items.length > 0) {
+      await restoreCartItemsStock(guestCart.items);
     }
+    await CartModel.deleteOne({ _id: guestCart._id });
+    return;
+  }
+
+  if (guestCart.items.length === 0) {
+    await CartModel.deleteOne({ _id: guestCart._id });
     return;
   }
 
@@ -360,6 +490,7 @@ export async function mergeGuestCartToCustomer(
     }
     guestCart.customerId = new mongoose.Types.ObjectId(customerId);
     guestCart.guestKey = undefined;
+    guestCart.expiresAt = undefined;
     await guestCart.save();
     return;
   }
@@ -385,9 +516,11 @@ export async function mergeGuestCartToCustomer(
     return;
   }
 
-  // Different pharmacy: preserve the latest guest cart per FR-024
+  // Different pharmacy: restore old customer cart stock before replacing with guest cart
+  await restoreCartItemsStock(customerCart.items);
   await CartModel.deleteOne({ _id: customerCart._id });
   guestCart.customerId = new mongoose.Types.ObjectId(customerId);
   guestCart.guestKey = undefined;
+  guestCart.expiresAt = undefined;
   await guestCart.save();
 }

@@ -149,6 +149,18 @@ function PharmacyStoreContent() {
         replaceCart,
       });
       setReplacePrompt(null);
+      setMedicines((prev) =>
+        prev.map((m) => {
+          if (m.id !== med.id) return m;
+          const nextStock = Math.max(0, m.stockQty - qty);
+          return {
+            ...m,
+            stockQty: nextStock,
+            availabilityStatus: nextStock > 0 ? "Available" : "Out of Stock",
+          };
+        })
+      );
+      setQuantities((prev) => ({ ...prev, [med.id]: 1 }));
       setCartNotice(
         `Added ${qty} x ${med.name} to your cart (${res.data.cart.totalItems} item(s) total).`
       );
@@ -186,6 +198,18 @@ function PharmacyStoreContent() {
         replaceCart: true,
       });
       setReplacePrompt(null);
+      setMedicines((prev) =>
+        prev.map((m) => {
+          if (m.id !== replacePrompt.medicineId) return m;
+          const nextStock = Math.max(0, m.stockQty - replacePrompt.quantity);
+          return {
+            ...m,
+            stockQty: nextStock,
+            availabilityStatus: nextStock > 0 ? "Available" : "Out of Stock",
+          };
+        })
+      );
+      setQuantities((prev) => ({ ...prev, [replacePrompt.medicineId]: 1 }));
       setCartNotice(
         `Replaced cart and added item (${res.data.cart.totalItems} item(s) total).`
       );
@@ -403,7 +427,9 @@ function PharmacyStoreContent() {
                               : "bg-emerald-100 text-emerald-800"
                           }`}
                         >
-                          {med.availabilityStatus}
+                          {outOfStock
+                            ? "Out of Stock"
+                            : `In Stock (${med.stockQty} left)`}
                         </span>
                       </div>
 
@@ -418,6 +444,18 @@ function PharmacyStoreContent() {
                         </div>
                         <p className="text-xs text-slate-500">
                           {med.genericName} &bull; {med.strength}
+                        </p>
+                        <p className="text-xs font-medium text-slate-600">
+                          Available Stock:{" "}
+                          <span
+                            className={
+                              outOfStock
+                                ? "font-bold text-rose-600"
+                                : "font-bold text-emerald-700"
+                            }
+                          >
+                            {med.stockQty} unit(s)
+                          </span>
                         </p>
                         <div className="pt-1">
                           <span
@@ -451,9 +489,31 @@ function PharmacyStoreContent() {
                         >
                           -
                         </button>
-                        <span className="min-w-[28px] text-center text-xs font-semibold">
-                          {getQty(med.id)}
-                        </span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={Math.max(1, med.stockQty)}
+                          disabled={disabled}
+                          value={getQty(med.id)}
+                          onChange={(e) => {
+                            const raw = parseInt(e.target.value, 10);
+                            if (Number.isNaN(raw) || raw < 1) {
+                              updateQty(med.id, 1, Math.max(1, med.stockQty));
+                              return;
+                            }
+                            if (raw > med.stockQty) {
+                              setCartError(
+                                `Only ${med.stockQty} unit(s) available in stock for "${med.name}".`
+                              );
+                              updateQty(med.id, med.stockQty, med.stockQty);
+                              return;
+                            }
+                            setCartError(null);
+                            updateQty(med.id, raw, med.stockQty);
+                          }}
+                          className="w-12 border-x border-slate-200 py-1.5 text-center text-xs font-semibold text-slate-900 focus:outline-none disabled:bg-slate-50"
+                          aria-label={`Quantity for ${med.name}`}
+                        />
                         <button
                           type="button"
                           disabled={disabled}

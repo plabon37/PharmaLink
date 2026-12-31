@@ -8,6 +8,7 @@ export interface CartMedicineItem {
   imageUrl: string;
   unitPrice: number;
   quantity: number;
+  remainingStock?: number;
   maxStock: number;
   prescriptionRequired: boolean;
   lineTotal: number;

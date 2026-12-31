@@ -133,32 +133,8 @@ async function createOrderFromCheckout(
     }
   }
 
-  // Atomic stock decrement with rollback on failure
-  const decremented: { medicineId: string; quantity: number }[] = [];
-  try {
-    for (const item of summary.items) {
-      const updated = await MedicineModel.findOneAndUpdate(
-        {
-          _id: item.medicineId,
-          isDeleted: false,
-          stockQty: { $gte: item.quantity },
-        },
-        { $inc: { stockQty: -item.quantity } },
-        { new: true }
-      );
-      if (!updated) {
-        throw new AppError(
-          `Insufficient stock for "${item.name}". Please review your cart.`,
-          400
-        );
-      }
-      decremented.push({
-        medicineId: item.medicineId,
-        quantity: item.quantity,
-      });
-    }
-
-    const order = await OrderModel.create({
+  // Stock is already reserved when items are added/updated in the cart
+  const order = await OrderModel.create({
       orderNumber: generateOrderNumber(),
       customerId: new mongoose.Types.ObjectId(customerId),
       pharmacyId: new mongoose.Types.ObjectId(summary.pharmacy.id),
@@ -221,16 +197,6 @@ async function createOrderFromCheckout(
     }
 
     return formatOrder(order, summary.pharmacy.name);
-  } catch (error) {
-    // Rollback decremented stock if order creation fails
-    for (const d of decremented) {
-      await MedicineModel.updateOne(
-        { _id: d.medicineId },
-        { $inc: { stockQty: d.quantity } }
-      );
-    }
-    throw error;
-  }
 }
 
 /**

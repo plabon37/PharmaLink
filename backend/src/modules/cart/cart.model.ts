@@ -11,6 +11,7 @@ export interface ICart extends Document {
   guestKey?: string;
   pharmacyId?: mongoose.Types.ObjectId;
   items: ICartItem[];
+  expiresAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -52,6 +53,10 @@ const cartSchema = new Schema<ICart>(
     items: {
       type: [cartItemSchema],
       default: [],
+    },
+    expiresAt: {
+      type: Date,
+      index: true,
     },
   },
   {

@@ -102,13 +102,6 @@ export async function computeCheckoutSummary(
       );
     }
 
-    if (med.stockQty < cartItem.quantity) {
-      throw new AppError(
-        `Insufficient stock for "${med.name}". Available: ${med.stockQty}.`,
-        400
-      );
-    }
-
     const lineTotal = Number((med.price * cartItem.quantity).toFixed(2));
     subtotal += lineTotal;
     if (med.prescriptionRequired) {

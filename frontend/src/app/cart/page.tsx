@@ -28,6 +28,9 @@ export default function CartPage() {
   const [cart, setCart] = useState<CartState | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyMedId, setBusyMedId] = useState<string | null>(null);
+  const [draftQuantities, setDraftQuantities] = useState<Record<string, string>>(
+    {}
+  );
   const [checkingOut, setCheckingOut] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -209,7 +212,13 @@ export default function CartPage() {
                             </span>
                           </h3>
                           <p className="text-xs text-slate-500">
-                            Unit Price: ৳{item.unitPrice}
+                            Unit Price: ৳{item.unitPrice} &bull; Available Stock:{" "}
+                            <span className="font-semibold text-emerald-700">
+                              {item.remainingStock ??
+                                Math.max(0, item.maxStock - item.quantity)}{" "}
+                              left
+                            </span>{" "}
+                            (Max: {item.maxStock})
                           </p>
                           {item.prescriptionRequired && (
                             <span className="mt-1 inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
@@ -234,9 +243,58 @@ export default function CartPage() {
                           >
                             -
                           </button>
-                          <span className="min-w-[32px] text-center text-sm font-semibold">
-                            {item.quantity}
-                          </span>
+                          <input
+                            type="number"
+                            min={1}
+                            max={item.maxStock}
+                            disabled={isBusy}
+                            value={
+                              draftQuantities[item.medicineId] ??
+                              String(item.quantity)
+                            }
+                            onChange={(e) => {
+                              setDraftQuantities((prev) => ({
+                                ...prev,
+                                [item.medicineId]: e.target.value,
+                              }));
+                            }}
+                            onBlur={() => {
+                              const raw =
+                                draftQuantities[item.medicineId] ??
+                                String(item.quantity);
+                              const parsed = parseInt(raw, 10);
+                              setDraftQuantities((prev) => {
+                                const next = { ...prev };
+                                delete next[item.medicineId];
+                                return next;
+                              });
+                              if (Number.isNaN(parsed) || parsed < 1) {
+                                setErrorMessage(
+                                  "Quantity must be at least 1. Use Remove to delete the item."
+                                );
+                                return;
+                              }
+                              if (parsed > item.maxStock) {
+                                setErrorMessage(
+                                  `Only ${item.maxStock} total unit(s) available in stock for "${item.name}".`
+                                );
+                                return;
+                              }
+                              if (parsed !== item.quantity) {
+                                void handleQuantityChange(
+                                  item.medicineId,
+                                  parsed
+                                );
+                              }
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                (e.target as HTMLInputElement).blur();
+                              }
+                            }}
+                            className="w-14 border-x border-slate-200 py-1.5 text-center text-sm font-semibold text-slate-900 focus:outline-none disabled:bg-slate-50"
+                            aria-label={`Quantity for ${item.name}`}
+                          />
                           <button
                             type="button"
                             disabled={isBusy || item.quantity >= item.maxStock}
