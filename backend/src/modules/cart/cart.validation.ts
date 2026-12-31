@@ -5,8 +5,7 @@ export const addToCartSchema = z.object({
   quantity: z.coerce
     .number()
     .int("Quantity must be a whole number")
-    .min(1, "Quantity must be at least 1")
-    .max(100),
+    .min(1, "Quantity must be at least 1"),
   replaceCart: z.boolean().optional().default(false),
 });
 
@@ -14,6 +13,5 @@ export const updateCartItemSchema = z.object({
   quantity: z.coerce
     .number()
     .int("Quantity must be a whole number")
-    .min(0)
-    .max(100),
+    .min(0, "Quantity cannot be negative"),
 });

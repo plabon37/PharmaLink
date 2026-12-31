@@ -496,14 +496,22 @@ function PharmacyStoreContent() {
                           disabled={disabled}
                           value={getQty(med.id)}
                           onChange={(e) => {
-                            const raw = parseInt(e.target.value, 10);
+                            const val = e.target.value;
+                            if (val === "") {
+                              setQuantities((prev) => ({
+                                ...prev,
+                                [med.id]: 1,
+                              }));
+                              return;
+                            }
+                            const raw = parseInt(val, 10);
                             if (Number.isNaN(raw) || raw < 1) {
                               updateQty(med.id, 1, Math.max(1, med.stockQty));
                               return;
                             }
                             if (raw > med.stockQty) {
                               setCartError(
-                                `Only ${med.stockQty} unit(s) available in stock for "${med.name}".`
+                                `Only ${med.stockQty} unit(s) available in stock for "${med.name}". Adjusted to ${med.stockQty}.`
                               );
                               updateQty(med.id, med.stockQty, med.stockQty);
                               return;

@@ -62,17 +62,83 @@ export default function CartPage() {
   }, []);
 
   const handleQuantityChange = async (medicineId: string, nextQty: number) => {
-    setBusyMedId(medicineId);
+    const previousCart = cart;
     setErrorMessage(null);
+
+    if (cart) {
+      const updatedItems = cart.items.map((it) => {
+        if (it.medicineId !== medicineId) return it;
+        const clampedQty = Math.max(1, Math.min(it.maxStock, nextQty));
+        return {
+          ...it,
+          quantity: clampedQty,
+          remainingStock: Math.max(0, it.maxStock - clampedQty),
+          lineTotal: Number((it.unitPrice * clampedQty).toFixed(2)),
+        };
+      });
+      const nextSubtotal = Number(
+        updatedItems.reduce((sum, it) => sum + it.lineTotal, 0).toFixed(2)
+      );
+      const nextTotalItems = updatedItems.reduce(
+        (sum, it) => sum + it.quantity,
+        0
+      );
+      setCart({
+        ...cart,
+        items: updatedItems,
+        subtotal: nextSubtotal,
+        totalItems: nextTotalItems,
+      });
+    }
+
+    setBusyMedId(medicineId);
     try {
       const res = await updateCartItem(medicineId, nextQty);
       setCart(res.data.cart);
     } catch (err) {
+      if (previousCart) {
+        setCart(previousCart);
+      }
       setErrorMessage(
         err instanceof ApiClientError ? err.message : "Failed to update item."
       );
     } finally {
       setBusyMedId(null);
+    }
+  };
+
+  const commitDraftQuantity = (
+    item: CartState["items"][number],
+    rawValue?: string
+  ) => {
+    const raw = rawValue ?? draftQuantities[item.medicineId];
+    if (raw === undefined) return;
+
+    setDraftQuantities((prev) => {
+      const next = { ...prev };
+      delete next[item.medicineId];
+      return next;
+    });
+
+    const parsed = parseInt(raw, 10);
+    if (Number.isNaN(parsed) || parsed < 1) {
+      setErrorMessage(
+        "Quantity must be at least 1. Use Remove to delete the item."
+      );
+      return;
+    }
+
+    const targetQty = parsed > item.maxStock ? item.maxStock : parsed;
+    if (parsed > item.maxStock) {
+      setErrorMessage(
+        `Only ${item.maxStock} total unit(s) available in stock for "${item.name}". Adjusted to ${item.maxStock}.`
+      );
+    } else {
+      setErrorMessage(null);
+    }
+
+    if (targetQty !== item.quantity) {
+      void handleQuantityChange(item.medicineId, targetQty);
     }
   };
 
@@ -258,38 +324,14 @@ export default function CartPage() {
                                 [item.medicineId]: e.target.value,
                               }));
                             }}
-                            onBlur={() => {
-                              const raw =
-                                draftQuantities[item.medicineId] ??
-                                String(item.quantity);
-                              const parsed = parseInt(raw, 10);
-                              setDraftQuantities((prev) => {
-                                const next = { ...prev };
-                                delete next[item.medicineId];
-                                return next;
-                              });
-                              if (Number.isNaN(parsed) || parsed < 1) {
-                                setErrorMessage(
-                                  "Quantity must be at least 1. Use Remove to delete the item."
-                                );
-                                return;
-                              }
-                              if (parsed > item.maxStock) {
-                                setErrorMessage(
-                                  `Only ${item.maxStock} total unit(s) available in stock for "${item.name}".`
-                                );
-                                return;
-                              }
-                              if (parsed !== item.quantity) {
-                                void handleQuantityChange(
-                                  item.medicineId,
-                                  parsed
-                                );
-                              }
-                            }}
+                            onBlur={() => commitDraftQuantity(item)}
                             onKeyDown={(e) => {
                               if (e.key === "Enter") {
-                                (e.target as HTMLInputElement).blur();
+                                e.preventDefault();
+                                commitDraftQuantity(
+                                  item,
+                                  (e.target as HTMLInputElement).value
+                                );
                               }
                             }}
                             className="w-14 border-x border-slate-200 py-1.5 text-center text-sm font-semibold text-slate-900 focus:outline-none disabled:bg-slate-50"
