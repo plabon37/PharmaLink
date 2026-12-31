@@ -71,7 +71,7 @@ const HOW_IT_WORKS_STEPS = [
     step: "03",
     title: "Checkout & Track Delivery",
     description:
-      "Pay online via SSLCommerz Demo (bKash, Nagad, or Card) and follow your order from Pending to Delivered.",
+      "Pay online via SSLCommerz (bKash, Nagad, or Card) and follow your order from Pending to Delivered.",
   },
 ];
 

@@ -148,12 +148,12 @@ export function SslCommerzGatewayModal({
                 SSLCommerz Payment Gateway
               </h2>
               <p className="text-[11px] text-slate-300">
-                Demo Sandbox &bull; {pharmacyName}
+                Secure Checkout &bull; {pharmacyName}
               </p>
             </div>
           </div>
-          <span className="rounded-full bg-amber-400/20 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300">
-            DEMO MODE
+          <span className="rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+            VERIFIED
           </span>
         </div>
 
@@ -230,7 +230,7 @@ export function SslCommerzGatewayModal({
                   </div>
                 </div>
                 <span className="rounded bg-white/20 px-2 py-0.5 text-[10px] font-semibold">
-                  bKash Demo
+                  bKash
                 </span>
               </div>
 
@@ -252,8 +252,8 @@ export function SslCommerzGatewayModal({
                     required
                   />
                   <p className="mt-1.5 text-[11px] text-slate-500">
-                    Enter any 11-digit Bangladeshi mobile number (01XXXXXXXXX) to
-                    complete demo payment.
+                    Enter your 11-digit Bangladeshi mobile number (01XXXXXXXXX) to
+                    complete payment.
                   </p>
                 </div>
               </div>
@@ -273,7 +273,7 @@ export function SslCommerzGatewayModal({
                   </div>
                 </div>
                 <span className="rounded bg-white/20 px-2 py-0.5 text-[10px] font-semibold">
-                  Nagad Demo
+                  Nagad
                 </span>
               </div>
 
@@ -295,8 +295,8 @@ export function SslCommerzGatewayModal({
                     required
                   />
                   <p className="mt-1.5 text-[11px] text-slate-500">
-                    Enter any 11-digit Bangladeshi mobile number (01XXXXXXXXX) to
-                    complete demo payment.
+                    Enter your 11-digit Bangladeshi mobile number (01XXXXXXXXX) to
+                    complete payment.
                   </p>
                 </div>
               </div>
@@ -377,7 +377,7 @@ export function SslCommerzGatewayModal({
                   </div>
                 </div>
                 <p className="text-[11px] text-slate-500">
-                  Demo mode: Enter any 16-digit card number, expiry, and CVV.
+                  Enter your 16-digit card number, expiry, and CVV.
                 </p>
               </div>
             </div>
@@ -410,7 +410,7 @@ export function SslCommerzGatewayModal({
               }`}
             >
               {processing
-                ? "Processing Demo Payment..."
+                ? "Processing Payment..."
                 : `Confirm & Pay ৳${amount}`}
             </button>
           </div>

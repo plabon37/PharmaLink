@@ -457,7 +457,7 @@ export default function PharmacyDashboardPage() {
                   Renew / Upgrade Pharmacy Subscription
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Select a plan below and pay via SSLCommerz Demo (bKash, Nagad,
+                  Select a plan below and pay via SSLCommerz (bKash, Nagad,
                   or Card).
                 </p>
               </div>

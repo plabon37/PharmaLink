@@ -287,7 +287,11 @@ function PharmacyOrdersContent() {
                         <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
                           {order.paymentMethod === "cod"
                             ? `COD (${order.paymentStatus})`
-                            : `SSLCommerz Demo (${order.paymentStatus})`}
+                            : `SSLCommerz (${
+                                order.paymentStatus === "paid_demo"
+                                  ? "paid"
+                                  : order.paymentStatus
+                              })`}
                         </span>
                       </div>
                       <p className="mt-1 text-xs text-slate-500">

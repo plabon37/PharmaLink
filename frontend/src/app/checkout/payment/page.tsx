@@ -115,7 +115,7 @@ export default function CheckoutPaymentPage() {
       setErrorMessage(
         err instanceof ApiClientError
           ? err.message
-          : "Order creation failed after demo payment."
+          : "Order creation failed after payment."
       );
     } finally {
       setProcessing(false);
@@ -125,7 +125,7 @@ export default function CheckoutPaymentPage() {
   const handleGatewayCancel = () => {
     setSandboxSession(null);
     setErrorMessage(
-      "Demo payment was cancelled. No order was created. You can try again."
+      "Payment was cancelled. No order was created. You can try again."
     );
   };
 
@@ -255,8 +255,7 @@ export default function CheckoutPaymentPage() {
               Online Payment
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              Demo checkout for <strong>{summary.pharmacy.name}</strong> &bull;
-              No real money is charged.
+              Checkout for <strong>{summary.pharmacy.name}</strong>
             </p>
           </div>
           <Link href="/checkout">
@@ -271,7 +270,7 @@ export default function CheckoutPaymentPage() {
         )}
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
-          {/* Online Payment Method (SSLCommerz Demo Only) */}
+          {/* Online Payment Method */}
           <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs md:col-span-7">
             <h2 className="text-lg font-bold text-slate-900">
               Payment Method
@@ -280,14 +279,14 @@ export default function CheckoutPaymentPage() {
             <div className="w-full rounded-xl border border-emerald-500 bg-emerald-50/50 p-4 text-left ring-2 ring-emerald-200">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-bold text-slate-900">
-                  Online Payment (SSLCommerz Demo)
+                  Online Payment (SSLCommerz)
                 </span>
                 <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
                   bKash &bull; Nagad &bull; Card
                 </span>
               </div>
               <p className="mt-1.5 text-xs text-slate-600">
-                Click Confirm below to open the SSLCommerz Demo Gateway and pay
+                Click Confirm below to open the SSLCommerz Gateway and pay
                 via bKash, Nagad, or Card.
               </p>
             </div>
@@ -298,7 +297,7 @@ export default function CheckoutPaymentPage() {
               onClick={() => void handlePayNow()}
               className="mt-2 w-full"
             >
-              Confirm &amp; Open SSLCommerz Demo (৳{summary.grandTotal})
+              Confirm &amp; Pay via SSLCommerz (৳{summary.grandTotal})
             </Button>
           </div>
 

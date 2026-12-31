@@ -10,11 +10,11 @@ interface PaymentReceiptModalProps {
 }
 
 export function formatPaymentMethodLabel(order: OrderRecord): string {
-  if (order.paymentChannel === "bkash") return "bKash (SSLCommerz Demo)";
-  if (order.paymentChannel === "nagad") return "Nagad (SSLCommerz Demo)";
-  if (order.paymentChannel === "card") return "Card Payment (SSLCommerz Demo)";
+  if (order.paymentChannel === "bkash") return "bKash (SSLCommerz)";
+  if (order.paymentChannel === "nagad") return "Nagad (SSLCommerz)";
+  if (order.paymentChannel === "card") return "Card Payment (SSLCommerz)";
   if (order.paymentMethod === "cod") return "Cash on Delivery";
-  return "Online Payment (SSLCommerz Demo)";
+  return "Online Payment (SSLCommerz)";
 }
 
 export function formatPaymentStatusLabel(status: OrderRecord["paymentStatus"]): string {
@@ -82,7 +82,7 @@ export function downloadOrderReceiptPdf(order: OrderRecord) {
     <div class="header">
       <div>
         <div class="brand">PharmaLink</div>
-        <div class="subtitle">Official Payment Receipt (SSLCommerz Demo)</div>
+        <div class="subtitle">Official Payment Receipt (SSLCommerz)</div>
       </div>
       <div style="text-align:right;">
         <span class="badge">${escapeHtml(statusLabel)}</span>
@@ -147,7 +147,7 @@ export function downloadOrderReceiptPdf(order: OrderRecord) {
     </div>
 
     <div class="footer">
-      Thank you for ordering with PharmaLink. This is a computer-generated demo payment receipt.
+      Thank you for ordering with PharmaLink. This is a computer-generated payment receipt.
     </div>
   </div>
   <script>
@@ -216,7 +216,7 @@ export function PaymentReceiptModal({
 
           <div>
             <p className="text-[11px] font-semibold uppercase text-slate-500">
-              Transaction ID (Demo)
+              Transaction ID
             </p>
             <p className="break-all font-mono text-xs font-bold text-slate-900">
               {order.transactionId}
