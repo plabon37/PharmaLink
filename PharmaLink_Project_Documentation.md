@@ -14,6 +14,41 @@
 
 ---
 
+## **CRITICAL HIGHLIGHT: How the 5 km Delivery Radius Is Selected, Calculated & Enforced**
+
+> **If asked in a project defense or interview: *"Where and how is the 5 km radius implemented?"* — everything is enforced server-side using a single source-of-truth constant (`MAX_DELIVERY_RADIUS_KM = 5`), GeoJSON coordinates, and the Haversine great-circle distance formula.**
+
+### **1. Where the 5 km Limit Is Defined**
+- **Single Source of Truth Constant**: **`MAX_DELIVERY_RADIUS_KM = 5`** in **`backend/src/modules/pharmacies/deliveryCalculator.ts` (Line 3)**.
+- **1–5 km Delivery Slab Schema**: **`IDeliverySlab`** (`upperDistanceKm: 1 | 2 | 3 | 4 | 5`) in **`backend/src/modules/pharmacies/pharmacy.model.ts` (Lines 3–6, 48–50, 77–83)** with default charges `৳10` (`0–1 km`), `৳20` (`1–2 km`), `৳30` (`2–3 km`), `৳40` (`3–4 km`), and `৳50` (`4–5 km`).
+
+### **2. How Coordinates Are Selected**
+- **Pharmacy Coordinates**: Stored as a **GeoJSON `Point`** (`location.coordinates: [longitude, latitude]`) in **`PharmacyModel`** (`backend/src/modules/pharmacies/pharmacy.model.ts`), selected by the Pharmacy Owner via **OpenStreetMap + Leaflet** (`frontend/src/components/pharmacy/MapPinPicker.tsx`).
+- **Customer Coordinates**: Captured on **`frontend/src/app/page.tsx`** and **`frontend/src/app/checkout/page.tsx`** via:
+  1. **Browser GPS** (`navigator.geolocation.getCurrentPosition`)
+  2. **Manual Area Search** (OpenStreetMap Nominatim API via `searchManualLocations` in `frontend/src/lib/discoveryApi.ts`)
+  3. **Interactive Map Pin** (`MapPinPicker.tsx`) or **Saved Delivery Address** (`AddressModel` in `backend/src/modules/customers/address.model.ts`)
+
+### **3. Exact Mathematical Formula (Haversine Distance)**
+- Implemented in **`calculateHaversineDistanceKm(lat1, lng1, lat2, lng2)`** inside **`backend/src/modules/pharmacies/deliveryCalculator.ts` (Lines 8–26)**:
+  - Uses Earth's mean radius **`R = 6371` km** to compute the great-circle distance between the customer's `(lat, lng)` and the pharmacy's `(pharmLat, pharmLng)`, rounded to 2 decimal places (`km`).
+
+### **4. Three-Layer Enforcement (Discovery → Storefront → Checkout)**
+1. **Layer 1 — Nearby Pharmacy Discovery (`backend/src/modules/discovery/discovery.service.ts`, Lines 15–81)**:
+   - **`findNearbyPharmacies(lat, lng)`** loads approved, non-suspended pharmacies with valid coordinates, calculates `distanceKm` for each, **filters out any pharmacy where `distanceKm > MAX_DELIVERY_RADIUS_KM` (`5 km`)**, and sorts the remaining pharmacies nearest-first.
+2. **Layer 2 — Storefront Catalogue (`backend/src/modules/discovery/discovery.service.ts` & `frontend/src/app/pharmacies/[id]/page.tsx`)**:
+   - **`getPublicPharmacyDetails()`** returns `withinServiceRadius` and `maxDeliveryRadiusKm`. If the customer is outside `5 km`, the UI blocks adding items to cart and displays `"Outside 5 km radius"`.
+3. **Layer 3 — Server-Side Checkout & Order Creation (`backend/src/modules/checkout/checkout.service.ts`, Lines 189–206 & `backend/src/modules/orders/order.service.ts`, Lines 110–112)**:
+   - **`computeCheckoutSummary()`** recalculates `distanceKm` against the selected delivery address and passes it to **`calculateDeliveryForDistance(distanceKm, pharmacy.deliverySlabs)`** (`deliveryCalculator.ts`, Lines 31–74):
+     - `0 – 1 km` → Slab 1 charge
+     - `> 1 – 2 km` → Slab 2 charge
+     - `> 2 – 3 km` → Slab 3 charge
+     - `> 3 – 4 km` → Slab 4 charge
+     - `> 4 – 5 km` → Slab 5 charge
+     - **`> 5 km`** → returns **`serviceable: false`** and **`createOrderFromCheckout()` throws a `400` error**, strictly preventing any order outside the 5 km radius.
+
+---
+
 ## 2. Core Features: How They Work, Why They Are Used & Exact Files
 
 ### 2.1 Multi-Role Authentication, OTP Verification & Password Reset
