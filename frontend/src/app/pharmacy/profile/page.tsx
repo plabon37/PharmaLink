@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChangePasswordCard } from "@/components/auth/ChangePasswordCard";
+import { PortalMenu } from "@/components/layout/PortalMenu";
 import { Button } from "@/components/ui/Button";
 import { ErrorBanner, LoadingSpinner } from "@/components/ui/Feedback";
 import { Input } from "@/components/ui/Input";
@@ -330,13 +331,7 @@ export default function PharmacyProfilePage() {
             </nav>
           </div>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void handleLogout()}
-          >
-            Logout
-          </Button>
+          <PortalMenu />
         </div>
       </header>
 

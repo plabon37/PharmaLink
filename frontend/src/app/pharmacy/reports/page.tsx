@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
+import { PortalMenu } from "@/components/layout/PortalMenu";
 import { Button } from "@/components/ui/Button";
 import { EmptyState, LoadingSpinner } from "@/components/ui/Feedback";
 import { apiRequest } from "@/lib/api";
@@ -137,13 +138,7 @@ export default function PharmacyReportsPage() {
 
           <div className="flex items-center gap-3">
             <NotificationBell />
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void handleLogout()}
-            >
-              Logout
-            </Button>
+            <PortalMenu />
           </div>
         </div>
       </header>

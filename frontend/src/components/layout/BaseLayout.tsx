@@ -111,9 +111,7 @@ export function BaseLayout({ children }: { children: React.ReactNode }) {
 
           <div className="flex items-center gap-2.5">
             <CartNavLink />
-            <div className="hidden sm:flex">
-              <PortalMenu />
-            </div>
+            <PortalMenu />
 
             <button
               type="button"

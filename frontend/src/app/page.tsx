@@ -297,9 +297,7 @@ export default function CustomerHomePage() {
 
           <div className="flex items-center gap-2.5">
             <CartNavLink />
-            <div className="hidden sm:flex">
-              <PortalMenu />
-            </div>
+            <PortalMenu />
 
             <button
               type="button"

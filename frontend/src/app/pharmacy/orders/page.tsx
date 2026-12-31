@@ -4,6 +4,7 @@ import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
+import { PortalMenu } from "@/components/layout/PortalMenu";
 import { Button } from "@/components/ui/Button";
 import {
   EmptyState,
@@ -264,13 +265,7 @@ function PharmacyOrdersContent() {
 
           <div className="flex items-center gap-3">
             <NotificationBell />
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => void handleLogout()}
-            >
-              Logout
-            </Button>
+            <PortalMenu />
           </div>
         </div>
       </header>

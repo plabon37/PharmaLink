@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { PortalMenu } from "@/components/layout/PortalMenu";
 import { Button } from "@/components/ui/Button";
 import { ErrorBanner, LoadingSpinner } from "@/components/ui/Feedback";
 import { ApiClientError } from "@/lib/api";
@@ -172,13 +173,7 @@ export default function PharmacyDeliveryPage() {
             </nav>
           </div>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void handleLogout()}
-          >
-            Logout
-          </Button>
+          <PortalMenu />
         </div>
       </header>
 

@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { PortalMenu } from "@/components/layout/PortalMenu";
 import { Button } from "@/components/ui/Button";
 import {
   EmptyState,
@@ -386,13 +387,7 @@ export default function PharmacyMedicinesPage() {
             </nav>
           </div>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => void handleLogout()}
-          >
-            Logout
-          </Button>
+          <PortalMenu />
         </div>
       </header>
 
