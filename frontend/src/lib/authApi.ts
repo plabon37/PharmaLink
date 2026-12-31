@@ -89,6 +89,9 @@ export function logoutUser() {
     } catch {
       // Ignore storage errors
     }
+    window.dispatchEvent(
+      new CustomEvent("pharmalink:cart-updated", { detail: { totalItems: 0 } })
+    );
   }
   return apiRequest<null>("/auth/logout", {
     method: "POST",

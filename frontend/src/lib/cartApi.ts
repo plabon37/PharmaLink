@@ -41,44 +41,66 @@ export function getCart() {
   });
 }
 
+function dispatchCartCount(totalItems: number) {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("pharmalink:cart-updated", { detail: { totalItems } })
+    );
+  }
+}
+
 /**
  * Frontend API / client helper: add to cart. Used in: cart.controller.ts, cart.routes.ts, cart.validation.ts, page.tsx.
  */
-export function addToCart(payload: {
+export async function addToCart(payload: {
   medicineId: string;
   quantity: number;
   replaceCart?: boolean;
 }) {
-  return apiRequest<{ cart: CartState }>("/cart/items", {
+  const res = await apiRequest<{ cart: CartState }>("/cart/items", {
     method: "POST",
     body: JSON.stringify(payload),
   });
+  dispatchCartCount(res.data.cart.totalItems);
+  return res;
 }
 
 /**
  * Frontend API / client helper: update cart item. Used in: cart.controller.ts, cart.routes.ts, cart.service.ts, cart.validation.ts.
  */
-export function updateCartItem(medicineId: string, quantity: number) {
-  return apiRequest<{ cart: CartState }>(`/cart/items/${medicineId}`, {
-    method: "PATCH",
-    body: JSON.stringify({ quantity }),
-  });
+export async function updateCartItem(medicineId: string, quantity: number) {
+  const res = await apiRequest<{ cart: CartState }>(
+    `/cart/items/${medicineId}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ quantity }),
+    }
+  );
+  dispatchCartCount(res.data.cart.totalItems);
+  return res;
 }
 
 /**
  * Frontend API / client helper: remove cart item. Used in: cart.controller.ts, cart.routes.ts, cart.service.ts, page.tsx.
  */
-export function removeCartItem(medicineId: string) {
-  return apiRequest<{ cart: CartState }>(`/cart/items/${medicineId}`, {
-    method: "DELETE",
-  });
+export async function removeCartItem(medicineId: string) {
+  const res = await apiRequest<{ cart: CartState }>(
+    `/cart/items/${medicineId}`,
+    {
+      method: "DELETE",
+    }
+  );
+  dispatchCartCount(res.data.cart.totalItems);
+  return res;
 }
 
 /**
  * Frontend API / client helper: clear cart. Used in: cart.controller.ts, cart.routes.ts, cart.service.ts, page.tsx.
  */
-export function clearCart() {
-  return apiRequest<{ cart: CartState }>("/cart", {
+export async function clearCart() {
+  const res = await apiRequest<{ cart: CartState }>("/cart", {
     method: "DELETE",
   });
+  dispatchCartCount(0);
+  return res;
 }

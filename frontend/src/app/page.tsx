@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { HeroSlider } from "@/components/home/HeroSlider";
+import { CartNavLink } from "@/components/layout/CartNavLink";
 import { PortalMenu } from "@/components/layout/PortalMenu";
 import { EmptyState, ErrorBanner, SkeletonCard } from "@/components/ui/Feedback";
 import { Input } from "@/components/ui/Input";
@@ -295,12 +296,7 @@ export default function CustomerHomePage() {
           </nav>
 
           <div className="flex items-center gap-2.5">
-            <Link
-              href="/cart"
-              className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100"
-            >
-              Cart
-            </Link>
+            <CartNavLink />
             <div className="hidden sm:flex">
               <PortalMenu />
             </div>
