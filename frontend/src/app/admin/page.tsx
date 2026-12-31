@@ -1932,6 +1932,23 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       )}
+
+      <footer className="mt-auto w-full border-t border-slate-800 bg-slate-900 text-slate-300">
+        <div className="mx-auto flex w-full max-w-[1440px] flex-col items-center justify-between gap-3 px-4 py-6 text-xs sm:flex-row sm:px-6 lg:px-10">
+          <p className="text-slate-400">
+            &copy; {new Date().getFullYear()} PharmaLink Super Admin Portal. All
+            rights reserved.
+          </p>
+          <div className="flex items-center gap-5 text-slate-400">
+            <Link href="/admin" className="hover:text-emerald-400">
+              Admin Dashboard
+            </Link>
+            <Link href="/" className="hover:text-emerald-400">
+              Storefront
+            </Link>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

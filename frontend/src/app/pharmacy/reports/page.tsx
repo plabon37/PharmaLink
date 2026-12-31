@@ -3,8 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { NotificationBell } from "@/components/notifications/NotificationBell";
-import { PortalMenu } from "@/components/layout/PortalMenu";
+import { PharmacyLayout } from "@/components/pharmacy/PharmacyLayout";
 import { Button } from "@/components/ui/Button";
 import { EmptyState, LoadingSpinner } from "@/components/ui/Feedback";
 import { apiRequest } from "@/lib/api";
@@ -89,61 +88,8 @@ export default function PharmacyReportsPage() {
   ];
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-transparent text-slate-900">
-      <header className="sticky top-0 z-30 border-b border-white/60 bg-white/75 shadow-xs backdrop-blur-xl">
-        <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between px-4 py-3.5 sm:px-6 lg:px-10">
-          <div className="flex items-center gap-4">
-            <Link
-              href="/pharmacy/dashboard"
-              className="flex items-center gap-2.5"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={pharmacy.logoUrl}
-                alt={pharmacy.name}
-                className="h-9 w-9 rounded-xl border border-slate-200 object-cover"
-              />
-              <span className="text-base font-bold text-slate-900">
-                {pharmacy.name}
-              </span>
-            </Link>
-
-            <nav className="hidden items-center gap-5 text-sm font-medium sm:flex">
-              <Link
-                href="/pharmacy/dashboard"
-                className="text-slate-600 hover:text-emerald-700"
-              >
-                Overview
-              </Link>
-              <Link
-                href="/pharmacy/orders"
-                className="text-slate-600 hover:text-emerald-700"
-              >
-                Orders
-              </Link>
-              <Link
-                href="/pharmacy/medicines"
-                className="text-slate-600 hover:text-emerald-700"
-              >
-                Medicines
-              </Link>
-              <Link
-                href="/pharmacy/reports"
-                className="font-semibold text-emerald-700"
-              >
-                Reports
-              </Link>
-            </nav>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <NotificationBell />
-            <PortalMenu />
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto w-full max-w-[1440px] flex-1 space-y-8 px-4 py-8 sm:px-6 lg:px-10">
+    <PharmacyLayout>
+      <div className="space-y-8">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             Sales &amp; Reports
@@ -214,7 +160,7 @@ export default function PharmacyReportsPage() {
             </div>
           )}
         </section>
-      </main>
-    </div>
+      </div>
+    </PharmacyLayout>
   );
 }

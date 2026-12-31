@@ -3,8 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { NotificationBell } from "@/components/notifications/NotificationBell";
-import { PortalMenu } from "@/components/layout/PortalMenu";
+import { PharmacyLayout } from "@/components/pharmacy/PharmacyLayout";
 import { SslCommerzGatewayModal } from "@/components/payment/SslCommerzGatewayModal";
 import { Button } from "@/components/ui/Button";
 import { ErrorBanner, LoadingSpinner } from "@/components/ui/Feedback";
@@ -265,91 +264,8 @@ export default function PharmacyDashboardPage() {
   ];
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-transparent text-slate-900">
-      <header className="sticky top-0 z-30 border-b border-white/60 bg-white/75 shadow-xs backdrop-blur-xl">
-        <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between px-4 py-3.5 sm:px-6 lg:px-10">
-          <div className="flex items-center gap-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={pharmacy.logoUrl}
-              alt={pharmacy.name}
-              className="h-10 w-10 rounded-xl border border-slate-200 object-cover"
-            />
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-base font-bold text-slate-900">
-                  {pharmacy.name}
-                </span>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                    pharmacy.operationalStatus?.isOpen
-                      ? "bg-emerald-100 text-emerald-700"
-                      : "bg-rose-100 text-rose-700"
-                  }`}
-                >
-                  {pharmacy.operationalStatus?.label ??
-                    (pharmacy.isManuallyClosed ? "Closed" : "Open")}
-                </span>
-              </div>
-              <span className="block text-xs text-slate-500">
-                Pharmacy Partner Console
-              </span>
-            </div>
-          </div>
-
-          <nav className="hidden items-center gap-5 text-sm font-medium lg:flex">
-            <Link
-              href="/pharmacy/dashboard"
-              className="font-semibold text-emerald-700"
-            >
-              Overview
-            </Link>
-            <Link
-              href="/pharmacy/orders"
-              className="text-slate-600 hover:text-emerald-700"
-            >
-              Orders
-            </Link>
-            <Link
-              href="/pharmacy/medicines"
-              className="text-slate-600 hover:text-emerald-700"
-            >
-              Medicines
-            </Link>
-            <Link
-              href="/pharmacy/alerts"
-              className="text-slate-600 hover:text-emerald-700"
-            >
-              Alerts
-            </Link>
-            <Link
-              href="/pharmacy/delivery"
-              className="text-slate-600 hover:text-emerald-700"
-            >
-              Delivery
-            </Link>
-            <Link
-              href="/pharmacy/profile"
-              className="text-slate-600 hover:text-emerald-700"
-            >
-              Profile &amp; Map
-            </Link>
-            <Link
-              href="/pharmacy/reports"
-              className="text-slate-600 hover:text-emerald-700"
-            >
-              Reports
-            </Link>
-          </nav>
-
-          <div className="flex items-center gap-3">
-            <NotificationBell />
-            <PortalMenu />
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto w-full max-w-[1440px] flex-1 space-y-8 px-4 py-8 sm:px-6 lg:px-10">
+    <PharmacyLayout>
+      <div className="space-y-8">
         {/* Top Store Summary Banner */}
         <section className="rounded-2xl border border-emerald-200/70 bg-gradient-to-r from-emerald-700 via-emerald-800 to-slate-900 p-6 text-white shadow-sm sm:p-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -529,7 +445,7 @@ export default function PharmacyDashboardPage() {
             ))}
           </div>
         </section>
-      </main>
+      </div>
 
       {/* Renew Subscription Plan Selection Modal */}
       {renewModalOpen && (
@@ -629,6 +545,6 @@ export default function PharmacyDashboardPage() {
           }}
         />
       )}
-    </div>
+    </PharmacyLayout>
   );
 }

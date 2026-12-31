@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { CartNavLink } from "@/components/layout/CartNavLink";
 import { PortalMenu } from "@/components/layout/PortalMenu";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import {
   PublicWebsiteContent,
   getPublicWebsiteContent,
@@ -110,6 +111,7 @@ export function BaseLayout({ children }: { children: React.ReactNode }) {
           </nav>
 
           <div className="flex items-center gap-2.5">
+            <NotificationBell />
             <CartNavLink />
             <PortalMenu />
 

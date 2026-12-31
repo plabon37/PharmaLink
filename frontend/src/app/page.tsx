@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { HeroSlider } from "@/components/home/HeroSlider";
 import { CartNavLink } from "@/components/layout/CartNavLink";
 import { PortalMenu } from "@/components/layout/PortalMenu";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { EmptyState, ErrorBanner, SkeletonCard } from "@/components/ui/Feedback";
 import { Input } from "@/components/ui/Input";
 import { ApiClientError } from "@/lib/api";
@@ -296,6 +297,7 @@ export default function CustomerHomePage() {
           </nav>
 
           <div className="flex items-center gap-2.5">
+            <NotificationBell />
             <CartNavLink />
             <PortalMenu />
 

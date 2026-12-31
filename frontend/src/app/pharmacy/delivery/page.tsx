@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { PortalMenu } from "@/components/layout/PortalMenu";
+import { PharmacyLayout } from "@/components/pharmacy/PharmacyLayout";
 import { Button } from "@/components/ui/Button";
 import { ErrorBanner, LoadingSpinner } from "@/components/ui/Feedback";
 import { ApiClientError } from "@/lib/api";
@@ -114,70 +114,8 @@ export default function PharmacyDeliveryPage() {
   }
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-transparent text-slate-900">
-      <header className="sticky top-0 z-30 border-b border-white/60 bg-white/75 shadow-xs backdrop-blur-xl">
-        <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between px-4 py-3.5 sm:px-6 lg:px-10">
-          <div className="flex items-center gap-4">
-            <Link
-              href="/pharmacy/dashboard"
-              className="flex items-center gap-2.5"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={pharmacy.logoUrl}
-                alt={pharmacy.name}
-                className="h-9 w-9 rounded-xl border border-slate-200 object-cover"
-              />
-              <span className="text-base font-bold text-slate-900">
-                {pharmacy.name}
-              </span>
-            </Link>
-
-            <nav className="hidden items-center gap-5 text-sm font-medium sm:flex">
-              <Link
-                href="/pharmacy/dashboard"
-                className="text-slate-600 hover:text-emerald-700"
-              >
-                Overview
-              </Link>
-              <Link
-                href="/pharmacy/orders"
-                className="text-slate-600 hover:text-emerald-700"
-              >
-                Orders
-              </Link>
-              <Link
-                href="/pharmacy/profile"
-                className="text-slate-600 hover:text-emerald-700"
-              >
-                Profile, Map &amp; Schedule
-              </Link>
-              <Link
-                href="/pharmacy/delivery"
-                className="font-semibold text-emerald-700"
-              >
-                Delivery Settings
-              </Link>
-              <Link
-                href="/pharmacy/medicines"
-                className="text-slate-600 hover:text-emerald-700"
-              >
-                Medicines
-              </Link>
-              <Link
-                href="/pharmacy/alerts"
-                className="text-slate-600 hover:text-emerald-700"
-              >
-                Alerts
-              </Link>
-            </nav>
-          </div>
-
-          <PortalMenu />
-        </div>
-      </header>
-
-      <main className="mx-auto w-full max-w-[1440px] flex-1 space-y-6 px-4 py-8 sm:px-6 lg:px-10">
+    <PharmacyLayout>
+      <div className="space-y-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
@@ -322,7 +260,7 @@ export default function PharmacyDeliveryPage() {
             </Button>
           </div>
         </form>
-      </main>
-    </div>
+      </div>
+    </PharmacyLayout>
   );
 }
