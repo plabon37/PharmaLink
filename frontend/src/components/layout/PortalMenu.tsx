@@ -109,11 +109,12 @@ export function PortalMenu() {
 
   if (authLoaded && user) {
     const roleLabel =
-      user.role === "super_admin"
+      user.name ||
+      (user.role === "super_admin"
         ? "Admin"
         : user.role === "pharmacy_owner"
-        ? "My Pharmacy"
-        : user.name || "Customer";
+        ? "Pharmacy"
+        : "Customer");
 
     const menuItems =
       user.role === "super_admin"
