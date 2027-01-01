@@ -1,3 +1,5 @@
+// Service layer for seeding default subscription plans, listing active tiers,
+// looking up plans by key, and updating plan pricing from the Super Admin panel.
 import mongoose from "mongoose";
 import { AppError } from "../../utils/AppError";
 import { ActivityLogModel } from "../admin/activityLog.model";
@@ -6,6 +8,7 @@ import {
   SubscriptionPlanModel,
 } from "./subscriptionPlan.model";
 
+// Seed definitions inserted automatically if the collection lacks any of the three standard tiers.
 const DEFAULT_PLANS: {
   key: SubscriptionPlanKey;
   label: string;
@@ -40,6 +43,7 @@ const DEFAULT_PLANS: {
  * Ensures the 3 default subscription plans exist in MongoDB.
  */
 export async function ensureDefaultSubscriptionPlans() {
+  // Upsert with $setOnInsert so admin-customized prices are never overwritten on subsequent calls.
   for (const plan of DEFAULT_PLANS) {
     await SubscriptionPlanModel.updateOne(
       { key: plan.key },
@@ -49,6 +53,7 @@ export async function ensureDefaultSubscriptionPlans() {
   }
 }
 
+// Lists active subscription plans ordered from shortest to longest billing duration.
 export async function listSubscriptionPlans() {
   await ensureDefaultSubscriptionPlans();
   const plans = await SubscriptionPlanModel.find({ isActive: true })
@@ -64,6 +69,7 @@ export async function listSubscriptionPlans() {
   }));
 }
 
+// Fetches a single active subscription plan by its canonical key, throwing 400 if unavailable.
 export async function getSubscriptionPlanByKey(key: SubscriptionPlanKey) {
   await ensureDefaultSubscriptionPlans();
   const plan = await SubscriptionPlanModel.findOne({ key, isActive: true }).lean();
@@ -73,6 +79,7 @@ export async function getSubscriptionPlanByKey(key: SubscriptionPlanKey) {
   return plan;
 }
 
+// Updates prices for all three plans, records an admin activity log entry, and returns the refreshed list.
 export async function updateSubscriptionPlanPrices(
   adminId: string,
   prices: {
@@ -96,6 +103,7 @@ export async function updateSubscriptionPlanPrices(
     );
   }
 
+  // Record the pricing change in the Super Admin audit log.
   await ActivityLogModel.create({
     adminId: new mongoose.Types.ObjectId(adminId),
     actionType: "subscription_pricing_updated",

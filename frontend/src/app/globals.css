@@ -1,10 +1,13 @@
+/* Global Tailwind CSS entry point and application-wide theme/surface styles */
 @import "tailwindcss";
 
+/* Base color tokens */
 :root {
   --background: #eef5f3;
   --foreground: #0f172a;
 }
 
+/* Tailwind v4 inline theme variable mappings */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -12,12 +15,14 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/* Prevent horizontal viewport overflow across pages */
 html,
 body {
   max-width: 100%;
   overflow-x: hidden;
 }
 
+/* Soft multi-radial ambient background and base typography */
 body {
   background-color: var(--background);
   background-image:
@@ -30,6 +35,7 @@ body {
   font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
 }
 
+/* Avoid fixed background scroll jank on mobile viewports */
 @media (max-width: 768px) {
   body {
     background-attachment: scroll;

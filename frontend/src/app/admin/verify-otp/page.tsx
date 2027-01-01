@@ -1,5 +1,6 @@
 "use client";
 
+// Super Admin OTP verification page: verifies the 6-digit login OTP and navigates to /admin
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -23,6 +24,8 @@ interface StoredChallenge extends OtpChallengeResponse {
  */
 export default function AdminVerifyOtpPage() {
   const router = useRouter();
+
+  // Challenge state, OTP input, and resend cooldown tracking
   const [challenge, setChallenge] = useState<StoredChallenge | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [otp, setOtp] = useState("");
@@ -33,6 +36,7 @@ export default function AdminVerifyOtpPage() {
   const [isResending, setIsResending] = useState(false);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
 
+  // Hydrate OTP challenge metadata from sessionStorage and compute resend cooldown
   useEffect(() => {
     const raw = sessionStorage.getItem("admin_login_otp_challenge");
     const timer = window.setTimeout(() => {
@@ -57,6 +61,7 @@ export default function AdminVerifyOtpPage() {
     return () => window.clearTimeout(timer);
   }, []);
 
+  // Tick down resend cooldown timer every second
   useEffect(() => {
     if (cooldownSeconds <= 0) return;
     const interval = window.setInterval(() => {
@@ -65,6 +70,7 @@ export default function AdminVerifyOtpPage() {
     return () => window.clearInterval(interval);
   }, [cooldownSeconds]);
 
+  // Verify 6-digit OTP against backend and enter Super Admin dashboard
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!challenge) return;
@@ -94,6 +100,7 @@ export default function AdminVerifyOtpPage() {
     }
   };
 
+  // Resend a new 6-digit login OTP once cooldown finishes
   const handleResend = async () => {
     if (!challenge || cooldownSeconds > 0) return;
     setErrorMessage(null);
@@ -141,6 +148,7 @@ export default function AdminVerifyOtpPage() {
     );
   }
 
+  // Fallback when user lands directly without a stored login OTP challenge
   if (!challenge) {
     return (
       <AdminAuthLayout

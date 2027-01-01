@@ -1,3 +1,9 @@
+/**
+ * Admin Routes
+ *
+ * Defines Express endpoints mounted under the admin router.
+ * All routes require an authenticated session with the "super_admin" role.
+ */
 import { Router } from "express";
 import {
   authenticate,
@@ -27,9 +33,13 @@ import {
 
 const adminRouter = Router();
 
+// Enforce authentication and Super Admin role for every admin endpoint
 adminRouter.use(authenticate, authorizeRoles("super_admin"));
 
+// Dashboard overview metrics
 adminRouter.get("/overview", getAdminOverviewController);
+
+// Pharmacy onboarding applications and store lifecycle management
 adminRouter.get("/pharmacy-applications", listPharmacyApplicationsController);
 adminRouter.get(
   "/pharmacy-applications/:id",
@@ -56,12 +66,15 @@ adminRouter.post(
   grantFreeMonthController
 );
 
+// Customer directory and account status moderation
 adminRouter.get("/customers", listCustomersAdminController);
 adminRouter.patch("/customers/:id/suspend", suspendCustomerController);
 adminRouter.patch("/customers/:id/reactivate", reactivateCustomerController);
 
+// Admin audit log feed
 adminRouter.get("/activity-logs", listActivityLogsController);
 
+// Landing page CMS (draft preview, live publish, and image asset upload)
 adminRouter.get("/content", getAdminContentController);
 adminRouter.patch("/content/draft", saveContentDraftController);
 adminRouter.post("/content/publish", publishContentController);
@@ -71,6 +84,7 @@ adminRouter.post(
   uploadContentAssetController
 );
 
+// Platform subscription plans and revenue/payment tracking
 adminRouter.get("/subscriptions", getAdminSubscriptionsController);
 adminRouter.patch("/subscriptions/plans", updateSubscriptionPlansController);
 

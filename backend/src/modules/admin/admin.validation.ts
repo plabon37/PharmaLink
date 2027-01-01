@@ -1,5 +1,12 @@
+/**
+ * Admin Request Validation Schemas
+ *
+ * Zod schemas used by admin controllers to coerce and validate query parameters
+ * and request bodies for applications, customers, logs, CMS content, and plans.
+ */
 import { z } from "zod";
 
+// Query params for filtering and paginating pharmacy applications
 export const listApplicationsQuerySchema = z.object({
   status: z
     .enum(["all", "pending", "approved", "rejected", "suspended"])
@@ -9,6 +16,7 @@ export const listApplicationsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).optional().default(9),
 });
 
+// Body payload required when rejecting a pending pharmacy application
 export const rejectApplicationSchema = z.object({
   reason: z
     .string()
@@ -17,17 +25,20 @@ export const rejectApplicationSchema = z.object({
     .max(500, "Rejection reason cannot exceed 500 characters"),
 });
 
+// Query params for searching and paginating customer accounts
 export const listCustomersQuerySchema = z.object({
   search: z.string().trim().optional().default(""),
   page: z.coerce.number().int().positive().optional().default(1),
   limit: z.coerce.number().int().min(1).max(50).optional().default(15),
 });
 
+// Query params for paginating the admin audit log feed
 export const listLogsQuerySchema = z.object({
   page: z.coerce.number().int().positive().optional().default(1),
   limit: z.coerce.number().int().min(1).max(50).optional().default(20),
 });
 
+// Body payload for saving landing page CMS draft content and hero carousel slides
 export const updateContentDraftSchema = z.object({
   siteName: z.string().trim().min(1).max(80),
   siteTagline: z.string().trim().max(120).optional().default("Trusted Pharmacy Marketplace"),
@@ -58,6 +69,7 @@ export const updateContentDraftSchema = z.object({
   footerText: z.string().trim().min(2).max(400),
 });
 
+// Body payload for updating paid subscription tier prices (in BDT)
 export const updateSubscriptionPlansSchema = z.object({
   "1_month": z.coerce.number().min(0, "Price must be 0 or greater"),
   "6_months": z.coerce.number().min(0, "Price must be 0 or greater"),

@@ -1,4 +1,12 @@
+/**
+ * Authentication API helpers for Admin 2FA/OTP flows, session inspection,
+ * logout cleanup, password resets, and authenticated password changes.
+ */
 import { apiRequest } from "./api";
+
+// ---------------------------------------------------------------------------
+// Auth Types
+// ---------------------------------------------------------------------------
 
 export interface AuthUser {
   id: string;
@@ -15,6 +23,10 @@ export interface OtpChallengeResponse {
   resendAvailableAt: string;
   deliveredVia: "smtp" | "dev_console";
 }
+
+// ---------------------------------------------------------------------------
+// Super Admin Login & OTP Flows
+// ---------------------------------------------------------------------------
 
 /**
  * Frontend API / client helper: admin login. Used in: auth.controller.ts, auth.routes.ts, auth.validation.ts, page.tsx.
@@ -70,6 +82,10 @@ export function adminResetPassword(
   });
 }
 
+// ---------------------------------------------------------------------------
+// Session & Logout Endpoints
+// ---------------------------------------------------------------------------
+
 /**
  * Frontend API / client helper: get current user. Used in: page.tsx, page.tsx, PortalMenu.tsx.
  */
@@ -83,6 +99,7 @@ export function getCurrentUser() {
  * Frontend API / client helper: logout user. Used in: page.tsx, page.tsx, page.tsx, page.tsx.
  */
 export function logoutUser() {
+  // Clear cached customer location and reset navbar cart badge immediately on logout
   if (typeof window !== "undefined") {
     try {
       localStorage.removeItem("pharmalink_customer_location");
@@ -97,6 +114,10 @@ export function logoutUser() {
     method: "POST",
   });
 }
+
+// ---------------------------------------------------------------------------
+// Password Recovery & Change Endpoints
+// ---------------------------------------------------------------------------
 
 /**
  * Frontend API / client helper: customer forgot password. Used in: auth.controller.ts, auth.routes.ts, auth.validation.ts, page.tsx.

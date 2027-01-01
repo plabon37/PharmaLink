@@ -1,5 +1,7 @@
+// Zod request-body validation schemas and inferred input types for pharmacy application endpoints.
 import { z } from "zod";
 
+// Validates initial pharmacy application registration payloads (owner, store, uploads, and subscription).
 export const submitPharmacyApplicationSchema = z.object({
   ownerName: z
     .string()
@@ -48,11 +50,13 @@ export type SubmitPharmacyApplicationInput = z.infer<
   typeof submitPharmacyApplicationSchema
 >;
 
+// Validates credential-based status lookup for pending or rejected pharmacy applicants.
 export const checkApplicationStatusSchema = z.object({
   email: z.string().trim().email("Please enter a valid email address"),
   password: z.string().min(6, "Please enter your password"),
 });
 
+// Validates updates when a rejected pharmacy owner edits and resubmits their application.
 export const resubmitPharmacyApplicationSchema = z.object({
   email: z.string().trim().email("Please enter a valid email address"),
   password: z.string().min(6, "Please enter your password"),

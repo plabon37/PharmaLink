@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * Pharmacy Profile, Map & Schedule Page
+ * Manages store profile details, logo upload, OpenStreetMap pin coordinates,
+ * opening/closing hours, weekly off-day, manual open/close toggle, and password change.
+ */
+
 import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -21,6 +27,7 @@ import {
   updateMyPharmacySchedule,
 } from "@/lib/pharmacyApi";
 
+// Client-only dynamic import for Leaflet-based OpenStreetMap pin picker
 const MapPinPicker = dynamic(
   () =>
     import("@/components/pharmacy/MapPinPicker").then(
@@ -36,6 +43,7 @@ const MapPinPicker = dynamic(
   }
 );
 
+// Options for weekly off-day selector
 const WEEKDAYS = [
   { value: "", label: "No Weekly Off Day (Open 7 Days)" },
   { value: "Sunday", label: "Sunday" },
@@ -82,6 +90,7 @@ export default function PharmacyProfilePage() {
   const [savingSchedule, setSavingSchedule] = useState(false);
   const [togglingStatus, setTogglingStatus] = useState(false);
 
+  // Populate all local form/map/schedule state from a fetched or updated PharmacyProfile
   const syncFromPharmacy = (p: PharmacyProfile) => {
     setPharmacy(p);
     setName(p.name);
@@ -98,6 +107,7 @@ export default function PharmacyProfilePage() {
     }
   };
 
+  // Load current pharmacy settings on mount; redirect to login if unauthenticated
   useEffect(() => {
     let active = true;
 
@@ -121,6 +131,7 @@ export default function PharmacyProfilePage() {
     };
   }, [router]);
 
+  // Save basic store profile details (name, owner, phone, address, description)
   const handleProfileSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -147,6 +158,7 @@ export default function PharmacyProfilePage() {
     }
   };
 
+  // Upload a new pharmacy logo image and update profile state
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -166,6 +178,7 @@ export default function PharmacyProfilePage() {
     }
   };
 
+  // Read browser GPS coordinates to center the OpenStreetMap pin picker
   const handleUseCurrentLocation = () => {
     if (!navigator.geolocation) {
       setErrorMessage("Geolocation is not supported by your browser.");
@@ -185,6 +198,7 @@ export default function PharmacyProfilePage() {
     );
   };
 
+  // Persist store latitude/longitude (and optional address) for 5 km discovery
   const handleSaveLocation = async () => {
     setErrorMessage(null);
     setSuccessMessage(null);
@@ -210,6 +224,7 @@ export default function PharmacyProfilePage() {
     }
   };
 
+  // Save opening/closing times and weekly off-day
   const handleScheduleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -234,6 +249,7 @@ export default function PharmacyProfilePage() {
     }
   };
 
+  // Toggle manual temporary store closure override
   const handleToggleManualStatus = async () => {
     if (!pharmacy) return;
     setErrorMessage(null);
@@ -258,11 +274,13 @@ export default function PharmacyProfilePage() {
     }
   };
 
+  // Sign out and redirect to pharmacy login
   const handleLogout = async () => {
     await logoutUser();
     router.replace("/pharmacy/login");
   };
 
+  // Loading gate while pharmacy profile loads
   if (loading || !pharmacy) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-transparent">
@@ -274,6 +292,7 @@ export default function PharmacyProfilePage() {
   return (
     <PharmacyLayout>
       <div className="space-y-6">
+        {/* Page Header */}
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
@@ -292,6 +311,7 @@ export default function PharmacyProfilePage() {
           </Link>
         </div>
 
+        {/* Update Error / Success Feedback */}
         {errorMessage && (
           <ErrorBanner title="Update Error" message={errorMessage} />
         )}
@@ -301,7 +321,7 @@ export default function PharmacyProfilePage() {
           </div>
         )}
 
-        {/* Operational Status Card */}
+        {/* Operational Status & Manual Open/Close Override Card */}
         <section className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:flex-row sm:items-center">
           <div>
             <div className="flex items-center gap-2.5">
@@ -516,6 +536,7 @@ export default function PharmacyProfilePage() {
           </div>
         </div>
 
+        {/* Account Security: Change Password */}
         <ChangePasswordCard />
       </div>
     </PharmacyLayout>

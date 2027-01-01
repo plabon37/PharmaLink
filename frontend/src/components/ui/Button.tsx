@@ -1,3 +1,7 @@
+/**
+ * Reusable styled button primitive supporting visual variants, sizes,
+ * disabled handling, and an inline loading spinner state.
+ */
 import React from "react";
 
 type ButtonVariant = "primary" | "secondary" | "outline" | "danger" | "ghost";
@@ -10,6 +14,7 @@ export interface ButtonProps
   isLoading?: boolean;
 }
 
+// Tailwind utility maps for visual variants and padding/typography sizes
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
     "bg-gradient-to-r from-emerald-600 to-teal-600 text-white hover:from-emerald-700 hover:to-teal-700 focus-visible:ring-emerald-500 shadow-sm shadow-emerald-900/15",
@@ -49,6 +54,7 @@ export function Button({
       className={`inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${variantClasses[variant]} ${sizeClasses[size]} ${className}`}
       {...props}
     >
+      {/* Inline spinner shown while async action is in flight */}
       {isLoading && (
         <span
           className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"

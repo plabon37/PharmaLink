@@ -1,9 +1,18 @@
+/**
+ * Admin API client module for Super Admin dashboard operations:
+ * platform overview metrics, pharmacy application review/suspension,
+ * customer management, activity logs, CMS website content, and subscriptions.
+ */
 import { apiRequest } from "./api";
 import { PaymentChannel } from "./orderApi";
 import {
   SubscriptionPlanItem,
   SubscriptionPlanKey,
 } from "./pharmacyApplicationApi";
+
+// ---------------------------------------------------------------------------
+// Overview & Pharmacy Application Types
+// ---------------------------------------------------------------------------
 
 export interface AdminOverview {
   totalRegisteredPharmacies: number;
@@ -63,6 +72,10 @@ export interface PaginatedApplicationsResponse {
     totalPages: number;
   };
 }
+
+// ---------------------------------------------------------------------------
+// Pharmacy Application & Overview Endpoints
+// ---------------------------------------------------------------------------
 
 /**
  * Frontend API / client helper: get admin overview. Used in: admin.controller.ts, admin.routes.ts, admin.service.ts, page.tsx.
@@ -135,6 +148,10 @@ export function reactivateAdminPharmacy(id: string) {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Customer, Activity Log & CMS Content Types
+// ---------------------------------------------------------------------------
+
 export interface AdminCustomerItem {
   id: string;
   name: string;
@@ -179,6 +196,10 @@ export interface WebsiteContentBlock {
   contactAddress: string;
   footerText: string;
 }
+
+// ---------------------------------------------------------------------------
+// Customer Management & Activity Log Endpoints
+// ---------------------------------------------------------------------------
 
 /**
  * Frontend API / client helper: list admin customers. Used in: page.tsx.
@@ -235,6 +256,10 @@ export function listAdminActivityLogs(page = 1, limit = 20) {
   }>(`/admin/activity-logs?page=${page}&limit=${limit}`, { method: "GET" });
 }
 
+// ---------------------------------------------------------------------------
+// Website Content (CMS Draft / Publish / Asset Upload) Endpoints
+// ---------------------------------------------------------------------------
+
 /**
  * Frontend API / client helper: get admin content. Used in: admin.controller.ts, admin.routes.ts, page.tsx.
  */
@@ -286,6 +311,10 @@ export function uploadAdminContentAsset(file: File) {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Subscription & Revenue Management Types & Endpoints
+// ---------------------------------------------------------------------------
+
 export interface AdminSubscriptionRecord {
   id?: string;
   applicationId: string;
@@ -320,6 +349,9 @@ export interface AdminSubscriptionsDashboardResponse {
   records: AdminSubscriptionRecord[];
 }
 
+/**
+ * Fetches subscription plan settings, revenue summary metrics, and payment records.
+ */
 export function getAdminSubscriptions() {
   return apiRequest<AdminSubscriptionsDashboardResponse>(
     "/admin/subscriptions",
@@ -327,6 +359,9 @@ export function getAdminSubscriptions() {
   );
 }
 
+/**
+ * Updates pricing for the 1-month, 6-month, and 1-year pharmacy subscription plans.
+ */
 export function updateAdminSubscriptionPlans(prices: {
   "1_month": number;
   "6_months": number;
@@ -341,6 +376,9 @@ export function updateAdminSubscriptionPlans(prices: {
   );
 }
 
+/**
+ * Grants a complimentary one-month subscription extension to a pharmacy application.
+ */
 export function grantAdminFreeMonth(applicationId: string) {
   return apiRequest<{ pharmacyName: string; newEndDate: string }>(
     `/admin/pharmacy-applications/${applicationId}/grant-free-month`,

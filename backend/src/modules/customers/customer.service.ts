@@ -1,3 +1,7 @@
+/**
+ * Customer domain service providing profile retrieval/updates and address book CRUD
+ * with automatic default-address management.
+ */
 import mongoose from "mongoose";
 import { AppError } from "../../utils/AppError";
 import { UserModel } from "../users/user.model";
@@ -54,6 +58,7 @@ export async function updateCustomerProfile(
   if (!user || user.role !== "customer") {
     throw new AppError("Customer account not found.", 404);
   }
+  // Normalize email casing before saving.
   user.name = input.name;
   user.email = input.email.toLowerCase();
   await user.save();
@@ -73,6 +78,7 @@ export async function updateCustomerProfile(
  * Backend service: list customer addresses. Used in: customer.controller.ts, customer.routes.ts, page.tsx, page.tsx.
  */
 export async function listCustomerAddresses(customerId: string) {
+  // Default address is returned first, followed by most recently created addresses.
   const addresses = await AddressModel.find({ customerId }).sort({
     isDefault: -1,
     createdAt: -1,
@@ -99,9 +105,11 @@ export async function createCustomerAddress(
     isDefault?: boolean;
   }
 ) {
+  // Automatically make the customer's first address the default.
   const existingCount = await AddressModel.countDocuments({ customerId });
   const shouldBeDefault = existingCount === 0 || Boolean(input.isDefault);
 
+  // Clear previous default flag if this new address becomes default.
   if (shouldBeDefault) {
     await AddressModel.updateMany(
       { customerId, isDefault: true },
@@ -160,6 +168,7 @@ export async function updateCustomerAddress(
     throw new AppError("Address not found.", 404);
   }
 
+  // Unset existing default on other addresses if this address is being promoted.
   if (input.isDefault) {
     await AddressModel.updateMany(
       { customerId, _id: { $ne: address._id }, isDefault: true },
@@ -167,6 +176,7 @@ export async function updateCustomerAddress(
     );
   }
 
+  // Apply only provided fields to preserve unspecified attributes.
   if (input.fullName !== undefined) address.fullName = input.fullName;
   if (input.mobile !== undefined) address.mobile = input.mobile;
   if (input.division !== undefined) address.division = input.division;
@@ -201,6 +211,7 @@ export async function setDefaultCustomerAddress(
     throw new AppError("Address not found.", 404);
   }
 
+  // Ensure only one address per customer carries isDefault = true.
   await AddressModel.updateMany(
     { customerId, _id: { $ne: address._id }, isDefault: true },
     { $set: { isDefault: false } }
@@ -231,6 +242,7 @@ export async function deleteCustomerAddress(
     throw new AppError("Address not found.", 404);
   }
 
+  // Promote the newest remaining address to default if the deleted one was default.
   if (address.isDefault) {
     const newest = await AddressModel.findOne({ customerId }).sort({
       createdAt: -1,

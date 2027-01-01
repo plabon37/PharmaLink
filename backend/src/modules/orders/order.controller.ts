@@ -1,3 +1,6 @@
+/**
+ * Express HTTP controllers for customer checkout/order actions and pharmacy order lifecycle actions.
+ */
 import { NextFunction, Request, Response } from "express";
 import { sendSuccess } from "../../utils/apiResponse";
 import {
@@ -16,6 +19,8 @@ import {
   listPharmacyOrdersQuerySchema,
 } from "./order.validation";
 
+// --- Customer Checkout & Order Controllers ---
+
 /**
  * Express HTTP controller: init ssl commerz demo controller. Used in: order.routes.ts.
  */
@@ -25,6 +30,7 @@ export async function initSslCommerzDemoController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Validate checkout payload and idempotency key, then prepare sandbox session
     const body = initDemoPaymentSchema.parse(req.body);
     const { idempotencyKey, ...checkoutInput } = body;
     const session = await initSslCommerzDemoPayment(
@@ -47,6 +53,7 @@ export async function completeSslCommerzDemoController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Verify demo payment payload and finalize order creation
     const body = completeDemoPaymentSchema.parse(req.body);
     const { transactionId, paymentChannel, paymentAccount, ...checkoutInput } =
       body;
@@ -77,6 +84,7 @@ export async function listCustomerOrdersController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Return recent orders placed by the authenticated customer
     const orders = await listCustomerOrders(req.user!.id);
     sendSuccess(res, { orders }, "Customer orders fetched successfully.");
   } catch (error) {
@@ -93,6 +101,7 @@ export async function cancelCustomerOrderController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Allow customer cancellation while order is still Pending and restore stock
     const order = await cancelOrderAsCustomer(
       req.user!.id,
       String(req.params.id)
@@ -103,6 +112,8 @@ export async function cancelCustomerOrderController(
   }
 }
 
+// --- Pharmacy Owner Order Fulfillment Controllers ---
+
 /**
  * Express HTTP controller: list pharmacy orders controller. Used in: pharmacy.routes.ts.
  */
@@ -112,6 +123,7 @@ export async function listPharmacyOrdersController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Parse status filter and pagination options for pharmacy order queue
     const query = listPharmacyOrdersQuerySchema.parse(req.query);
     const result = await listPharmacyOrders(req.user!.id, query);
     sendSuccess(res, result, "Pharmacy orders fetched successfully.");
@@ -129,6 +141,7 @@ export async function acceptPharmacyOrderController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Transition a Pending order to Confirmed
     const order = await acceptPharmacyOrder(
       req.user!.id,
       String(req.params.id)
@@ -148,6 +161,7 @@ export async function cancelPharmacyOrderController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Cancel a Pending order from the pharmacy side and restore medicine stock
     const order = await cancelPharmacyOrder(
       req.user!.id,
       String(req.params.id)
@@ -167,6 +181,7 @@ export async function deliverPharmacyOrderController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Mark a Confirmed order as Delivered and collect COD payment if applicable
     const order = await markPharmacyOrderDelivered(
       req.user!.id,
       String(req.params.id)

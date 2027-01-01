@@ -1,3 +1,7 @@
+/**
+ * Order lifecycle service handling checkout order creation, SSLCommerz demo payments,
+ * customer/pharmacy order queries, cancellations with stock restoration, and delivery completion.
+ */
 import crypto from "crypto";
 import mongoose from "mongoose";
 import { AppError } from "../../utils/AppError";
@@ -22,6 +26,7 @@ import {
  * Backend service: generate order number.
  */
 function generateOrderNumber(): string {
+  // Format: PL-YYYYMMDD-XXXXXX using 3 cryptographically random bytes
   const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, "");
   const randPart = crypto.randomBytes(3).toString("hex").toUpperCase();
   return `PL-${datePart}-${randPart}`;
@@ -31,6 +36,7 @@ function generateOrderNumber(): string {
  * Backend service: format order.
  */
 export function formatOrder(order: IOrder, pharmacyName?: string) {
+  // Normalize Mongoose Order document and nested snapshots into a client-safe DTO
   return {
     id: order._id.toString(),
     orderNumber: order.orderNumber,
@@ -102,6 +108,7 @@ async function createOrderFromCheckout(
     return formatOrder(existing, pharm?.name);
   }
 
+  // Recompute authoritative checkout totals, radius serviceability, and prescription checks
   const summary = await computeCheckoutSummary(customerId, checkoutInput);
 
   if (!summary.address) {
@@ -118,6 +125,7 @@ async function createOrderFromCheckout(
     );
   }
 
+  // Capture immutable prescription snapshot when a prescription is attached
   let prescriptionSnapshot;
   if (summary.selectedPrescription) {
     const rx = await PrescriptionModel.findById(
@@ -183,6 +191,7 @@ async function createOrderFromCheckout(
       { $set: { items: [] }, $unset: { pharmacyId: "" } }
     );
 
+    // Fire-and-forget real-time notification to the pharmacy owner
     const pharmacyOwner = await PharmacyModel.findById(summary.pharmacy.id)
       .select("ownerId")
       .lean();
@@ -199,6 +208,8 @@ async function createOrderFromCheckout(
     return formatOrder(order, summary.pharmacy.name);
 }
 
+// --- SSLCommerz Demo Payment & Customer Order Actions ---
+
 /**
  * Backend service: init ssl commerz demo payment. Used in: order.controller.ts.
  */
@@ -207,6 +218,7 @@ export async function initSslCommerzDemoPayment(
   checkoutInput: CheckoutSummaryInput,
   idempotencyKey: string
 ) {
+  // Validate address, delivery radius, and prescription rules before issuing a demo session
   const summary = await computeCheckoutSummary(customerId, checkoutInput);
   if (!summary.readyForPayment) {
     throw new AppError(
@@ -235,6 +247,7 @@ export async function completeSslCommerzDemoPayment(
   paymentChannel: PaymentChannel,
   paymentAccount: string
 ) {
+  // Delegate to shared order creation with paid SSLCommerz demo metadata
   return createOrderFromCheckout(
     customerId,
     checkoutInput,
@@ -257,6 +270,7 @@ export async function listCustomerOrders(customerId: string) {
     .sort({ createdAt: -1 })
     .limit(50);
 
+  // Batch-fetch pharmacy names in one query to avoid N+1 lookups
   const pharmIds = Array.from(
     new Set(orders.map((o) => o.pharmacyId.toString()))
   );
@@ -327,6 +341,8 @@ export async function cancelOrderAsCustomer(
   return formatOrder(order, pharm?.name);
 }
 
+// --- Pharmacy Owner Order Fulfillment Actions ---
+
 /**
  * Backend service: list pharmacy orders. Used in: order.controller.ts, order.validation.ts, pharmacy.routes.ts, page.tsx.
  */
@@ -346,6 +362,7 @@ export async function listPharmacyOrders(
     throw new AppError("Pharmacy is suspended.", 403);
   }
 
+  // Build optional status filter for the pharmacy's order queue
   const filter: Record<string, unknown> = { pharmacyId: pharmacy._id };
   if (query.status !== "all") {
     filter.status = query.status;
@@ -378,6 +395,7 @@ export async function acceptPharmacyOrder(ownerId: string, orderId: string) {
   const pharmacy = await PharmacyModel.findOne({ ownerId }).lean();
   if (!pharmacy) throw new AppError("Pharmacy not found.", 404);
 
+  // Atomically confirm only if the order still belongs to this pharmacy and is Pending
   const order = await OrderModel.findOneAndUpdate(
     { _id: orderId, pharmacyId: pharmacy._id, status: "pending" },
     { $set: { status: "confirmed", confirmedAt: new Date() } },
@@ -391,6 +409,7 @@ export async function acceptPharmacyOrder(ownerId: string, orderId: string) {
     );
   }
 
+  // Notify customer asynchronously that the pharmacy accepted their order
   void createAndEmitNotification({
     recipientId: order.customerId.toString(),
     type: "order_confirmed",
@@ -412,6 +431,7 @@ export async function cancelPharmacyOrder(ownerId: string, orderId: string) {
   const pharmacy = await PharmacyModel.findOne({ ownerId }).lean();
   if (!pharmacy) throw new AppError("Pharmacy not found.", 404);
 
+  // Atomic guard ensures stock is restored only once and confirmed orders cannot be cancelled
   const order = await OrderModel.findOneAndUpdate(
     {
       _id: orderId,
@@ -437,6 +457,7 @@ export async function cancelPharmacyOrder(ownerId: string, orderId: string) {
     );
   }
 
+  // Return reserved item quantities back to the pharmacy's medicine inventory
   for (const item of order.items) {
     await MedicineModel.updateOne(
       { _id: item.medicineId },
@@ -475,6 +496,7 @@ export async function markPharmacyOrderDelivered(
     );
   }
 
+  // Mark order delivered and settle cash-on-delivery payment status
   existing.status = "delivered";
   existing.deliveredAt = new Date();
   if (existing.paymentMethod === "cod") {
@@ -482,6 +504,7 @@ export async function markPharmacyOrderDelivered(
   }
   await existing.save();
 
+  // Notify customer asynchronously of successful delivery
   void createAndEmitNotification({
     recipientId: existing.customerId.toString(),
     type: "order_delivered",

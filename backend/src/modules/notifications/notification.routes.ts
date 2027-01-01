@@ -1,3 +1,9 @@
+/**
+ * Notification Routes
+ *
+ * Exposes authenticated endpoints for fetching a user's notification feed
+ * and marking individual or all notifications as read.
+ */
 import { NextFunction, Request, Response, Router } from "express";
 import { authenticate } from "../../middleware/auth.middleware";
 import { sendSuccess } from "../../utils/apiResponse";
@@ -9,8 +15,10 @@ import {
 
 const notificationRouter = Router();
 
+// All notification endpoints require an authenticated user session
 notificationRouter.use(authenticate);
 
+// Fetch recent notifications and unread badge count for the current user
 notificationRouter.get(
   "/",
   async (req: Request, res: Response, next: NextFunction) => {
@@ -23,6 +31,7 @@ notificationRouter.get(
   }
 );
 
+// Mark every unread notification for the current user as read
 notificationRouter.patch(
   "/read-all",
   async (req: Request, res: Response, next: NextFunction) => {
@@ -35,6 +44,7 @@ notificationRouter.patch(
   }
 );
 
+// Mark a single notification as read (scoped to the authenticated recipient)
 notificationRouter.patch(
   "/:id/read",
   async (req: Request, res: Response, next: NextFunction) => {

@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * Pharmacy Dashboard Page
+ * Main overview for pharmacy owners showing KPI cards, quick navigation links,
+ * and subscription status with inline renewal/upgrade via SSLCommerz.
+ */
+
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -26,6 +32,7 @@ import {
  * Next.js page component: pharmacy dashboard page.
  */
 export default function PharmacyDashboardPage() {
+  // Core dashboard state (authenticated pharmacy profile and KPI stats)
   const router = useRouter();
   const [pharmacy, setPharmacy] = useState<PharmacyProfile | null>(null);
   const [stats, setStats] = useState<PharmacyOverviewStats | null>(null);
@@ -45,12 +52,14 @@ export default function PharmacyDashboardPage() {
   const [renewSuccess, setRenewSuccess] = useState<string | null>(null);
   const [renewError, setRenewError] = useState<string | null>(null);
 
+  // Refresh profile and KPI overview after subscription renewal
   const reloadOverview = async () => {
     const res = await getMyPharmacyOverview();
     setPharmacy(res.data.pharmacy);
     setStats(res.data.stats);
   };
 
+  // Fetch dashboard overview and available subscription plans on mount
   useEffect(() => {
     let active = true;
 
@@ -76,6 +85,7 @@ export default function PharmacyDashboardPage() {
     };
   }, [router]);
 
+  // Generate a client-side transaction ID and launch the SSLCommerz gateway modal
   const handleOpenGatewayForRenewal = () => {
     const activePlan = plans.find((p) => p.key === selectedPlan);
     if (!activePlan) return;
@@ -91,6 +101,7 @@ export default function PharmacyDashboardPage() {
     });
   };
 
+  // Submit confirmed SSLCommerz payment details to renew/upgrade the pharmacy subscription
   const handleConfirmRenewalPayment = async (
     channel: PaymentChannel,
     paymentAccount: string
@@ -122,6 +133,7 @@ export default function PharmacyDashboardPage() {
     }
   };
 
+  // Sign out and return to the pharmacy login page
   const handleLogout = async () => {
     setIsLoggingOut(true);
     try {
@@ -132,6 +144,7 @@ export default function PharmacyDashboardPage() {
     }
   };
 
+  // Loading gate while dashboard data is fetched
   if (loading || !pharmacy || !stats) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-transparent">
@@ -198,6 +211,7 @@ export default function PharmacyDashboardPage() {
     },
   ];
 
+  // Quick-action navigation cards linking to core pharmacy portal modules
   const quickActions = [
     {
       title: "Live Orders & Fulfillment",

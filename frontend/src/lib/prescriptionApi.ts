@@ -1,4 +1,12 @@
+/**
+ * Prescription API client module for uploading medical prescriptions for AI
+ * verification, listing customer prescriptions, retrying failed checks, and deleting records.
+ */
 import { apiRequest } from "./api";
+
+// ---------------------------------------------------------------------------
+// Prescription Types
+// ---------------------------------------------------------------------------
 
 export interface PrescriptionRecord {
   id: string;
@@ -11,6 +19,10 @@ export interface PrescriptionRecord {
   previousAttemptId: string | null;
   uploadedAt: string;
 }
+
+// ---------------------------------------------------------------------------
+// Prescription Upload & Management Endpoints
+// ---------------------------------------------------------------------------
 
 /**
  * Frontend API / client helper: upload prescription file. Used in: page.tsx, page.tsx.
@@ -50,6 +62,9 @@ export function retryPrescription(id: string) {
   );
 }
 
+/**
+ * Deletes an uploaded prescription record owned by the current customer.
+ */
 export function deletePrescription(id: string) {
   return apiRequest<{ id: string }>(`/prescriptions/${id}`, {
     method: "DELETE",

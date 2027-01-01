@@ -1,3 +1,8 @@
+/**
+ * Payment receipt modal and printable HTML/PDF generator for completed orders.
+ * Exports formatting helpers (`formatPaymentMethodLabel`, `formatPaymentStatusLabel`),
+ * `downloadOrderReceiptPdf`, and the interactive `PaymentReceiptModal`.
+ */
 "use client";
 
 import React from "react";
@@ -9,6 +14,9 @@ interface PaymentReceiptModalProps {
   onClose: () => void;
 }
 
+/**
+ * Formats an order's payment channel/method into a human-readable label.
+ */
 export function formatPaymentMethodLabel(order: OrderRecord): string {
   if (order.paymentChannel === "bkash") return "bKash (SSLCommerz)";
   if (order.paymentChannel === "nagad") return "Nagad (SSLCommerz)";
@@ -17,6 +25,9 @@ export function formatPaymentMethodLabel(order: OrderRecord): string {
   return "Online Payment (SSLCommerz)";
 }
 
+/**
+ * Normalizes backend payment statuses into Paid, Pending, or Failed display labels.
+ */
 export function formatPaymentStatusLabel(status: OrderRecord["paymentStatus"]): string {
   if (status === "paid" || status === "paid_demo" || status === "collected") {
     return "Paid";
@@ -25,6 +36,9 @@ export function formatPaymentStatusLabel(status: OrderRecord["paymentStatus"]): 
   return "Failed";
 }
 
+/**
+ * Escapes HTML special characters before interpolating order fields into a print document.
+ */
 function escapeHtml(str: string): string {
   return str
     .replace(/&/g, "&amp;")
@@ -33,6 +47,9 @@ function escapeHtml(str: string): string {
     .replace(/"/g, "&quot;");
 }
 
+/**
+ * Opens a standalone printable receipt window and triggers the browser print/Save-as-PDF dialog.
+ */
 export function downloadOrderReceiptPdf(order: OrderRecord) {
   const paidDate = new Date(order.paidAt || order.createdAt).toLocaleString();
   const methodLabel = formatPaymentMethodLabel(order);
@@ -159,6 +176,7 @@ export function downloadOrderReceiptPdf(order: OrderRecord) {
 </body>
 </html>`;
 
+  // Open standalone print preview; fall back to printing current page if popup is blocked
   const printWin = window.open("", "_blank", "width=820,height=900");
   if (!printWin) {
     window.print();
@@ -169,6 +187,9 @@ export function downloadOrderReceiptPdf(order: OrderRecord) {
   printWin.document.close();
 }
 
+/**
+ * Modal dialog displaying an order's payment metadata, itemized breakdown, and PDF download trigger.
+ */
 export function PaymentReceiptModal({
   order,
   onClose,

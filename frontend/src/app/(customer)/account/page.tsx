@@ -1,5 +1,7 @@
 "use client";
 
+// Customer account page: displays account metrics, profile editing, saved delivery address book
+// with optional OpenStreetMap pin coordinates, and password management.
 import React, { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -30,6 +32,7 @@ import {
   updateCustomerProfile,
 } from "@/lib/customerApi";
 
+// Client-only map picker for pinning delivery coordinates
 const MapPinPicker = dynamic(
   () =>
     import("@/components/pharmacy/MapPinPicker").then(
@@ -83,6 +86,7 @@ export default function CustomerAccountPage() {
   );
   const [deleting, setDeleting] = useState(false);
 
+  // Refresh customer profile and saved addresses after mutations
   const reloadData = useCallback(async () => {
     const [profRes, addrRes] = await Promise.all([
       getCustomerProfile(),
@@ -94,6 +98,7 @@ export default function CustomerAccountPage() {
     setAddresses(addrRes.data.addresses);
   }, []);
 
+  // Load profile, addresses, order count, and approved prescription count; redirect guests to login
   useEffect(() => {
     let active = true;
 
@@ -132,6 +137,7 @@ export default function CustomerAccountPage() {
     };
   }, [router]);
 
+  // Save updated customer name and email
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -155,6 +161,7 @@ export default function CustomerAccountPage() {
     }
   };
 
+  // Open address modal pre-filled with customer contact defaults for a new entry
   const openAddAddress = () => {
     setEditingAddress(null);
     setFullName(customer?.name ?? "");
@@ -171,6 +178,7 @@ export default function CustomerAccountPage() {
     setModalOpen(true);
   };
 
+  // Open address modal populated with existing address fields for editing
   const openEditAddress = (addr: CustomerAddress) => {
     setEditingAddress(addr);
     setFullName(addr.fullName);
@@ -191,6 +199,7 @@ export default function CustomerAccountPage() {
     setModalOpen(true);
   };
 
+  // Capture browser GPS coordinates and reveal map pin preview
   const handleUseBrowserGps = () => {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition((pos) => {
@@ -202,6 +211,7 @@ export default function CustomerAccountPage() {
     });
   };
 
+  // Create or update address record and refresh list
   const handleSaveAddress = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -242,6 +252,7 @@ export default function CustomerAccountPage() {
     }
   };
 
+  // Mark an address as the default checkout delivery location
   const handleSetDefault = async (addrId: string) => {
     setErrorMessage(null);
     setSuccessMessage(null);
@@ -258,6 +269,7 @@ export default function CustomerAccountPage() {
     }
   };
 
+  // Permanently delete the selected address after confirmation
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
@@ -279,6 +291,7 @@ export default function CustomerAccountPage() {
     }
   };
 
+  // Sign out and return to login page
   const handleLogout = async () => {
     await logoutUser();
     router.replace("/login");

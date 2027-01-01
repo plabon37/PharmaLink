@@ -1,3 +1,7 @@
+/**
+ * Computes real-time operational Open/Closed status for a pharmacy using Asia/Dhaka local time,
+ * accounting for manual closures, weekly off-days, and standard or overnight opening hours.
+ */
 export interface PharmacyScheduleInput {
   openingTime: string;
   closingTime: string;
@@ -29,6 +33,7 @@ export function computePharmacyOperationalStatus(
   pharmacy: PharmacyScheduleInput,
   now = new Date()
 ): PharmacyOperationalStatus {
+  // Manual closure override takes highest precedence
   if (pharmacy.isManuallyClosed) {
     return {
       isOpen: false,
@@ -37,11 +42,13 @@ export function computePharmacyOperationalStatus(
     };
   }
 
+  // Resolve current weekday in Bangladesh standard time (Asia/Dhaka)
   const dhakaWeekday = new Intl.DateTimeFormat("en-US", {
     weekday: "long",
     timeZone: "Asia/Dhaka",
   }).format(now);
 
+  // Check if today matches the pharmacy's configured weekly off-day
   if (
     pharmacy.weeklyOffDay &&
     pharmacy.weeklyOffDay.toLowerCase() === dhakaWeekday.toLowerCase()
@@ -53,6 +60,7 @@ export function computePharmacyOperationalStatus(
     };
   }
 
+  // Format current HH:mm in Asia/Dhaka for schedule comparison
   const timeParts = new Intl.DateTimeFormat("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
@@ -64,6 +72,7 @@ export function computePharmacyOperationalStatus(
   const openMinutes = parseTimeToMinutes(pharmacy.openingTime || "00:00");
   const closeMinutes = parseTimeToMinutes(pharmacy.closingTime || "23:59");
 
+  // Support both same-day windows (e.g., 09:00-22:00) and overnight windows
   let withinHours = false;
   if (closeMinutes >= openMinutes) {
     withinHours = currentMinutes >= openMinutes && currentMinutes <= closeMinutes;

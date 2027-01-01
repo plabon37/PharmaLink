@@ -1,3 +1,7 @@
+/**
+ * Shared UI feedback primitives for async states:
+ * LoadingSpinner, SkeletonCard, ErrorBanner (with optional retry), and EmptyState.
+ */
 import React from "react";
 
 /**

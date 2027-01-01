@@ -1,11 +1,19 @@
 "use client";
 
+/**
+ * Pharmacy Registration Page
+ * Multi-section onboarding form for new pharmacy partners: owner credentials,
+ * store details with optional map/GPS address resolution, Cloudinary uploads,
+ * and subscription plan selection (free trial or SSLCommerz-paid).
+ */
+
 import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { BaseLayout } from "@/components/layout/BaseLayout";
 import { SslCommerzGatewayModal } from "@/components/payment/SslCommerzGatewayModal";
 
+// Client-only dynamic import for Leaflet-based OpenStreetMap pin picker
 const MapPinPicker = dynamic(
   () =>
     import("@/components/pharmacy/MapPinPicker").then(
@@ -33,12 +41,14 @@ import {
  * Next.js page component: pharmacy register page.
  */
 export default function PharmacyRegisterPage() {
+  // Owner account fields
   const [ownerName, setOwnerName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
+  // Pharmacy store details
   const [pharmacyName, setPharmacyName] = useState("");
   const [address, setAddress] = useState("");
   const [licenceNumber, setLicenceNumber] = useState("");
@@ -50,6 +60,7 @@ export default function PharmacyRegisterPage() {
   const [hasMapPin, setHasMapPin] = useState(false);
   const [resolvingAddress, setResolvingAddress] = useState(false);
 
+  // Pin coordinates on map and reverse-geocode a human-readable address via Nominatim
   const reverseGeocodeCoordinates = async (lat: number, lng: number) => {
     setMapLat(lat);
     setMapLng(lng);
@@ -72,6 +83,7 @@ export default function PharmacyRegisterPage() {
     }
   };
 
+  // Capture browser GPS position, open the map picker, and resolve address
   const handleUseMyGps = () => {
     if (!navigator.geolocation) {
       setErrorMessage("Geolocation is not supported by your browser.");
@@ -93,6 +105,7 @@ export default function PharmacyRegisterPage() {
     );
   };
 
+  // Cloudinary upload state for logo and licence documents
   const [logoUpload, setLogoUpload] = useState<UploadedFileResponse | null>(
     null
   );
@@ -104,6 +117,7 @@ export default function PharmacyRegisterPage() {
   const [uploadingLicence, setUploadingLicence] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
+  // Validation errors, submission errors, and confirmation payload
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [submittedApp, setSubmittedApp] =
@@ -119,6 +133,7 @@ export default function PharmacyRegisterPage() {
     amount: number;
   } | null>(null);
 
+  // Load available paid subscription plans on mount
   useEffect(() => {
     let active = true;
     getPublicSubscriptionPlans()
@@ -138,6 +153,7 @@ export default function PharmacyRegisterPage() {
     };
   }, []);
 
+  // Upload selected pharmacy logo to Cloudinary and clear logo validation error
   const handleLogoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -164,6 +180,7 @@ export default function PharmacyRegisterPage() {
     }
   };
 
+  // Upload pharmacy licence image/PDF to Cloudinary and clear licence validation error
   const handleLicenceChange = async (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
@@ -194,6 +211,7 @@ export default function PharmacyRegisterPage() {
     }
   };
 
+  // Validate all onboarding fields; submit free-trial applications directly or open SSLCommerz for paid plans
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -237,6 +255,7 @@ export default function PharmacyRegisterPage() {
 
     setFieldErrors({});
 
+    // Free-trial onboarding skips payment and submits immediately
     if (selectedPlan === "free_trial") {
       setSubmitting(true);
       try {
@@ -269,6 +288,7 @@ export default function PharmacyRegisterPage() {
       return;
     }
 
+    // Paid plan selected: initiate SSLCommerz modal session before submitting application
     const activePlan = plans.find((p) => p.key === selectedPlan);
     if (!activePlan) {
       setErrorMessage("Please select a subscription plan.");
@@ -285,6 +305,7 @@ export default function PharmacyRegisterPage() {
     });
   };
 
+  // Complete pharmacy registration once SSLCommerz payment succeeds
   const handlePaymentConfirm = async (
     channel: PaymentChannel,
     paymentAccount: string
@@ -328,6 +349,7 @@ export default function PharmacyRegisterPage() {
     }
   };
 
+  // Post-submission confirmation view showing application ID and payment summary
   if (submittedApp) {
     return (
       <BaseLayout>
@@ -849,6 +871,7 @@ export default function PharmacyRegisterPage() {
                 )}
               </section>
 
+              {/* Form Footer: Status Check Link & Submit/Pay Trigger */}
               <div className="flex flex-col gap-3 border-t border-slate-100 pt-6 sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-1 text-xs text-slate-500">
                   <p>
@@ -886,6 +909,7 @@ export default function PharmacyRegisterPage() {
         </div>
       </div>
 
+      {/* SSLCommerz Payment Modal for Paid Subscription Plans */}
       {paymentSession && (
         <SslCommerzGatewayModal
           transactionId={paymentSession.transactionId}

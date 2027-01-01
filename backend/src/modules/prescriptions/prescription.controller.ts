@@ -1,3 +1,4 @@
+// HTTP controllers for customer prescription uploads, history listing, AI re-analysis retries, and deletion.
 import { NextFunction, Request, Response } from "express";
 import { AppError } from "../../utils/AppError";
 import { sendSuccess } from "../../utils/apiResponse";
@@ -21,6 +22,7 @@ export async function uploadPrescriptionController(
       throw new AppError("Please select a prescription image to upload.", 400);
     }
 
+    // Optional reference to a previously declined/errored upload that this upload replaces.
     const previousAttemptId =
       typeof req.body?.previousAttemptId === "string"
         ? req.body.previousAttemptId
@@ -52,6 +54,7 @@ export async function listMyPrescriptionsController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Scope query to the authenticated customer's user ID.
     const prescriptions = await listMyPrescriptions(req.user!.id);
     sendSuccess(
       res,
@@ -72,6 +75,7 @@ export async function retryPrescriptionController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Re-runs Gemini doctor-name detection on an already uploaded prescription image.
     const prescription = await retryPrescriptionAnalysis(
       req.user!.id,
       String(req.params.id)
@@ -82,6 +86,7 @@ export async function retryPrescriptionController(
   }
 }
 
+// Deletes a customer-owned prescription record from their saved history.
 export async function deletePrescriptionController(
   req: Request,
   res: Response,

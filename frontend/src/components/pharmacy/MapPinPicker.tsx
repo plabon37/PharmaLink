@@ -1,3 +1,7 @@
+/**
+ * Interactive Leaflet map component for picking a latitude/longitude coordinate
+ * via draggable pin or map click, and optionally displaying nearby pharmacy markers.
+ */
 "use client";
 
 import React, { useEffect, useRef } from "react";
@@ -36,6 +40,7 @@ export function MapPinPicker({
   const mapRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
   const storeLayerRef = useRef<L.LayerGroup | null>(null);
+  // Keep callback refs fresh so Leaflet event listeners never close over stale handlers
   const onChangeRef = useRef(onChange);
   const onStoreClickRef = useRef(onStoreClick);
 
@@ -47,6 +52,7 @@ export function MapPinPicker({
     onStoreClickRef.current = onStoreClick;
   }, [onStoreClick]);
 
+  // Initialize Leaflet map, OpenStreetMap tiles, and draggable customer/pharmacy pin once
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
@@ -92,6 +98,7 @@ export function MapPinPicker({
     markerRef.current = marker;
     storeLayerRef.current = L.layerGroup().addTo(map);
 
+    // Recalculate tile layout after initial mount in case container was hidden or animating
     const resizeTimer = window.setTimeout(() => {
       map.invalidateSize();
     }, 100);
@@ -106,6 +113,7 @@ export function MapPinPicker({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Re-center map and move pin whenever external latitude/longitude props change
   useEffect(() => {
     if (mapRef.current && markerRef.current) {
       markerRef.current.setLatLng([latitude, longitude]);
@@ -113,6 +121,7 @@ export function MapPinPicker({
     }
   }, [latitude, longitude]);
 
+  // Render clickable pharmacy markers in a separate layer group whenever storeMarkers updates
   useEffect(() => {
     const layer = storeLayerRef.current;
     if (!layer) return;

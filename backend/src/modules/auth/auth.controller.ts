@@ -1,3 +1,9 @@
+/**
+ * Authentication HTTP Controllers
+ *
+ * Handles login, registration, OTP verification, password reset/change,
+ * session cookie management, and guest-cart merging across all user roles.
+ */
 import { NextFunction, Request, Response } from "express";
 import { env } from "../../config/env";
 import { sendSuccess } from "../../utils/apiResponse";
@@ -31,6 +37,8 @@ import {
   verifyAdminOtpSchema,
 } from "./auth.validation";
 
+// --- Super Admin Authentication & Password Recovery ---
+
 /**
  * Express HTTP controller: admin login controller. Used in: auth.routes.ts.
  */
@@ -41,6 +49,7 @@ export async function adminLoginController(
 ): Promise<void> {
   try {
     const body = adminLoginSchema.parse(req.body);
+    // Step 1 of Admin 2FA: verify password and issue an OTP challenge token
     const result = await initiateAdminLogin(body.email, body.password);
     sendSuccess(
       res,
@@ -62,6 +71,7 @@ export async function adminVerifyOtpController(
 ): Promise<void> {
   try {
     const body = verifyAdminOtpSchema.parse(req.body);
+    // Step 2 of Admin 2FA: validate OTP and set HTTP-only session cookie
     const { sessionToken, user } = await verifyAdminLoginOtp(
       body.challengeToken,
       body.otp
@@ -126,6 +136,7 @@ export async function adminResetPasswordController(
       body.otp,
       body.newPassword
     );
+    // Invalidate any active session cookie after password reset
     clearAuthCookie(res);
     sendSuccess(
       res,
@@ -136,6 +147,8 @@ export async function adminResetPasswordController(
     next(error);
   }
 }
+
+// --- Shared Session Endpoints ---
 
 /**
  * Express HTTP controller: logout controller. Used in: auth.routes.ts.
@@ -157,6 +170,8 @@ export async function getMeController(
 ): Promise<void> {
   sendSuccess(res, { user: req.user }, "Authenticated user profile.");
 }
+
+// --- Pharmacy Owner Authentication ---
 
 /**
  * Express HTTP controller: pharmacy login controller. Used in: auth.routes.ts.
@@ -183,6 +198,8 @@ export async function pharmacyLoginController(
   }
 }
 
+// --- Customer Registration & Login (with Guest Cart Merge) ---
+
 /**
  * Express HTTP controller: customer register controller. Used in: auth.routes.ts.
  */
@@ -194,6 +211,7 @@ export async function customerRegisterController(
   try {
     const body = customerRegisterSchema.parse(req.body);
     const { sessionToken, user } = await registerCustomerAccount(body);
+    // Merge any anonymous guest cart items into the newly registered customer's cart
     const guestKey = req.cookies?.[GUEST_CART_COOKIE_NAME] as
       | string
       | undefined;
@@ -227,6 +245,7 @@ export async function customerLoginController(
       body.mobile,
       body.password
     );
+    // Transfer any guest cart items into the customer's persisted cart and clear guest cookie
     const guestKey = req.cookies?.[GUEST_CART_COOKIE_NAME] as
       | string
       | undefined;
@@ -245,6 +264,8 @@ export async function customerLoginController(
     next(error);
   }
 }
+
+// --- Password Recovery & Account Password Updates ---
 
 /**
  * Express HTTP controller: customer forgot password controller. Used in: auth.routes.ts.

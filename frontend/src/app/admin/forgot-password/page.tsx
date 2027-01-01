@@ -1,5 +1,6 @@
 "use client";
 
+// Super Admin forgot-password page: requests a password-reset email OTP and stores the challenge token
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,6 +21,7 @@ export default function AdminForgotPasswordPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Validate admin email, request reset OTP, and redirect to /admin/reset-password
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);

@@ -1,12 +1,18 @@
+/**
+ * Authenticated Pharmacy Owner portal layout shell with store branding,
+ * section navigation, real-time notifications, account menu, and footer.
+ */
 "use client";
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { PortalMenu } from "@/components/layout/PortalMenu";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
+import { ApiClientError } from "@/lib/api";
 import { PharmacyProfile, getMyPharmacy } from "@/lib/pharmacyApi";
 
+// Top-level navigation links for the Pharmacy Owner portal
 const PHARMACY_NAV_LINKS = [
   { href: "/pharmacy/dashboard", label: "Dashboard" },
   { href: "/pharmacy/orders", label: "Orders" },
@@ -26,25 +32,34 @@ interface PharmacyLayoutProps {
  */
 export function PharmacyLayout({ children }: PharmacyLayoutProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [pharmacy, setPharmacy] = useState<PharmacyProfile | null>(null);
 
+  // Load pharmacy profile for header branding and redirect unauthenticated users to login
   useEffect(() => {
     let active = true;
     getMyPharmacy()
       .then((res) => {
         if (active) setPharmacy(res.data.pharmacy);
       })
-      .catch(() => {
-        // Ignore if not authenticated
+      .catch((err) => {
+        if (
+          active &&
+          err instanceof ApiClientError &&
+          (err.status === 401 || err.status === 403)
+        ) {
+          router.replace("/pharmacy/login");
+        }
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [router]);
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-transparent text-slate-900">
+      {/* Sticky Pharmacy Portal Header */}
       <header className="sticky top-0 z-40 w-full border-b border-white/60 bg-white/80 shadow-xs backdrop-blur-xl">
         <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-6 sm:py-3.5 lg:px-10">
           <div className="flex min-w-0 flex-1 items-center gap-6">

@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * Pharmacy Login Page
+ * Authenticates pharmacy owners (with fallback OTP redirect for Super Admin accounts)
+ * and links to password reset, application status, and pharmacy registration.
+ */
+
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,6 +21,7 @@ import { pharmacyLogin } from "@/lib/pharmacyApi";
  * Next.js page component: pharmacy login page.
  */
 export default function PharmacyLoginPage() {
+  // Credentials, per-field validation, and submission state
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -25,6 +32,7 @@ export default function PharmacyLoginPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Validate credentials, attempt pharmacy login, and fall back to admin OTP flow if applicable
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -49,6 +57,7 @@ export default function PharmacyLoginPage() {
       router.replace("/pharmacy/dashboard");
     } catch (err) {
       if (err instanceof ApiClientError) {
+        // If pharmacy login fails, check whether the credentials belong to a Super Admin
         try {
           const response = await adminLogin(email.trim(), password);
           sessionStorage.setItem(
@@ -75,6 +84,7 @@ export default function PharmacyLoginPage() {
     <BaseLayout>
       <div className="mx-auto flex w-full max-w-[1440px] flex-1 items-center justify-center px-4 py-10 sm:px-6 lg:px-10">
         <div className="grid w-full max-w-5xl grid-cols-1 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:grid-cols-12">
+          {/* Left Branding & Eligibility Column */}
           <div className="flex flex-col justify-between bg-gradient-to-br from-emerald-700 via-emerald-800 to-slate-900 p-8 text-white lg:col-span-5 lg:p-10">
             <div>
               <span className="inline-flex rounded-full border border-emerald-400/30 bg-emerald-500/20 px-3 py-1 text-xs font-semibold text-emerald-100">
@@ -105,6 +115,7 @@ export default function PharmacyLoginPage() {
             </div>
           </div>
 
+          {/* Right Login Form Column */}
           <div className="p-6 sm:p-10 lg:col-span-7">
             <h2 className="text-xl font-bold text-slate-900">
               Pharmacy Owner Login
@@ -122,6 +133,7 @@ export default function PharmacyLoginPage() {
                 <ErrorBanner title="Login Denied" message={errorMessage} />
               )}
 
+              {/* Credential Inputs */}
               <Input
                 label="Pharmacy Email"
                 type="email"
@@ -144,6 +156,7 @@ export default function PharmacyLoginPage() {
                 required
               />
 
+              {/* Recovery, Application Status & Registration Links */}
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <Link
                   href="/pharmacy/forgot-password"

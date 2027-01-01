@@ -1,3 +1,7 @@
+/**
+ * Cart domain service handling inventory-reserving cart operations, response formatting,
+ * expired guest cart cleanup, and guest-to-customer cart merging upon login.
+ */
 import mongoose from "mongoose";
 import { AppError } from "../../utils/AppError";
 import { MedicineModel } from "../medicines/medicine.model";
@@ -5,13 +9,16 @@ import { PharmacyModel } from "../pharmacies/pharmacy.model";
 import { computePharmacyOperationalStatus } from "../pharmacies/pharmacyStatus";
 import { CartModel, ICart, ICartItem } from "./cart.model";
 
+// Guest carts expire after 2 days of inactivity so reserved stock is released.
 const GUEST_CART_TTL_MS = 2 * 24 * 60 * 60 * 1000; // 2 days
 
+// Identifies either an authenticated customer or an anonymous guest session.
 export interface CartOwnerIdentity {
   customerId?: string;
   guestKey?: string;
 }
 
+// Compute the rolling expiration timestamp for a guest cart.
 function getGuestExpiryDate(): Date {
   return new Date(Date.now() + GUEST_CART_TTL_MS);
 }
@@ -38,6 +45,7 @@ async function reserveMedicineStock(
   quantity: number
 ) {
   const now = new Date();
+  // Atomic guard ensures stock cannot go negative and expired/deleted medicines are rejected.
   return MedicineModel.findOneAndUpdate(
     {
       _id: medicineId,
@@ -60,6 +68,7 @@ export async function cleanupExpiredGuestCarts(): Promise<number> {
     expiresAt: { $lte: now },
   });
 
+  // Return reserved quantities back to medicine inventory before deleting each cart.
   for (const cart of expiredCarts) {
     if (cart.items.length > 0) {
       await restoreCartItemsStock(cart.items);
@@ -81,6 +90,7 @@ async function findCartByOwner(owner: CartOwnerIdentity): Promise<ICart | null> 
     const cart = await CartModel.findOne({ guestKey: owner.guestKey });
     if (!cart) return null;
 
+    // Lazy expiration check: release stock and purge stale guest carts on access.
     if (cart.expiresAt && cart.expiresAt <= new Date()) {
       if (cart.items.length > 0) {
         await restoreCartItemsStock(cart.items);
@@ -121,6 +131,7 @@ async function getOrCreateCart(owner: CartOwnerIdentity): Promise<ICart> {
  * Backend service: format cart response.
  */
 export async function formatCartResponse(cart: ICart | null) {
+  // Return an empty cart payload when no cart, pharmacy, or line items exist.
   if (!cart || !cart.pharmacyId || cart.items.length === 0) {
     return {
       pharmacy: null,
@@ -131,6 +142,7 @@ export async function formatCartResponse(cart: ICart | null) {
     };
   }
 
+  // Verify the associated pharmacy is still approved and active.
   const pharmacy = await PharmacyModel.findOne({
     _id: cart.pharmacyId,
     approvalStatus: "approved",
@@ -147,6 +159,7 @@ export async function formatCartResponse(cart: ICart | null) {
     };
   }
 
+  // Load non-deleted, non-expired medicines for the cart items in a single query.
   const medIds = cart.items.map((i) => i.medicineId);
   const now = new Date();
   const meds = await MedicineModel.find({
@@ -162,6 +175,7 @@ export async function formatCartResponse(cart: ICart | null) {
   let totalItems = 0;
   let requiresPrescription = false;
 
+  // Compute line totals, max selectable stock, and prescription requirement flags.
   const formattedItems = cart.items
     .map((item) => {
       const med = medMap.get(item.medicineId.toString());
@@ -232,6 +246,7 @@ export async function addItemToCart(
     throw new AppError("Invalid medicine ID.", 400);
   }
 
+  // Validate medicine exists, is not deleted/expired, and has sufficient stock.
   const now = new Date();
   const medicine = await MedicineModel.findOne({
     _id: input.medicineId,
@@ -252,6 +267,7 @@ export async function addItemToCart(
     );
   }
 
+  // Ensure the medicine's pharmacy is approved, unsuspended, and currently open.
   const pharmacy = await PharmacyModel.findOne({
     _id: medicine.pharmacyId,
     approvalStatus: "approved",
@@ -278,6 +294,7 @@ export async function addItemToCart(
 
   const cart = await getOrCreateCart(owner);
 
+  // Enforce single-pharmacy cart rule unless the client explicitly confirms replaceCart.
   const isDifferentPharmacy =
     cart.pharmacyId &&
     cart.items.length > 0 &&
@@ -300,6 +317,7 @@ export async function addItemToCart(
     );
   }
 
+  // Atomically reserve stock before mutating cart items.
   const reserved = await reserveMedicineStock(medicine._id, input.quantity);
   if (!reserved) {
     const latest = await MedicineModel.findById(medicine._id)
@@ -315,6 +333,7 @@ export async function addItemToCart(
   }
 
   try {
+    // Release items from the previous pharmacy if replacing the cart.
     if (isDifferentPharmacy && input.replaceCart) {
       await restoreCartItemsStock(cart.items);
       cart.items = [];
@@ -341,6 +360,7 @@ export async function addItemToCart(
     await cart.save();
     return formatCartResponse(cart);
   } catch (error) {
+    // Compensate by returning reserved stock if saving the cart fails.
     await MedicineModel.updateOne(
       { _id: medicine._id },
       { $inc: { stockQty: input.quantity } }
@@ -371,6 +391,7 @@ export async function updateCartItemQuantity(
     throw new AppError("Item not found in cart.", 404);
   }
 
+  // Setting quantity to 0 removes the item and restores all of its reserved stock.
   if (quantity === 0) {
     const qtyToRestore = item.quantity;
     cart.items = cart.items.filter(
@@ -390,6 +411,7 @@ export async function updateCartItemQuantity(
     return formatCartResponse(cart);
   }
 
+  // Compute stock delta: reserve additional units when increasing, release when decreasing.
   const delta = quantity - item.quantity;
 
   if (delta > 0) {
@@ -469,6 +491,7 @@ export async function mergeGuestCartToCustomer(
   const guestCart = await CartModel.findOne({ guestKey });
   if (!guestCart) return;
 
+  // Discard expired guest carts after restoring their reserved stock.
   if (guestCart.expiresAt && guestCart.expiresAt <= new Date()) {
     if (guestCart.items.length > 0) {
       await restoreCartItemsStock(guestCart.items);
@@ -484,6 +507,7 @@ export async function mergeGuestCartToCustomer(
 
   const customerCart = await CartModel.findOne({ customerId });
 
+  // If the customer has no active items, promote the guest cart to belong to the customer.
   if (!customerCart || customerCart.items.length === 0) {
     if (customerCart) {
       await CartModel.deleteOne({ _id: customerCart._id });
@@ -500,6 +524,7 @@ export async function mergeGuestCartToCustomer(
     guestCart.pharmacyId &&
     customerCart.pharmacyId.toString() === guestCart.pharmacyId.toString();
 
+  // Same pharmacy: combine quantities into the existing customer cart.
   if (samePharmacy) {
     for (const gItem of guestCart.items) {
       const existing = customerCart.items.find(

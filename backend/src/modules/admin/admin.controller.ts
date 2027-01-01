@@ -1,3 +1,9 @@
+/**
+ * Admin HTTP Controllers
+ *
+ * Handles Super Admin HTTP requests: validates query/body payloads with Zod,
+ * delegates business logic to admin and subscription services, and formats API responses.
+ */
 import { NextFunction, Request, Response } from "express";
 import { AppError } from "../../utils/AppError";
 import { sendSuccess } from "../../utils/apiResponse";
@@ -29,6 +35,8 @@ import {
   updateSubscriptionPlansSchema,
 } from "./admin.validation";
 
+// --- Dashboard Overview ---
+
 /**
  * Express HTTP controller: get admin overview controller. Used in: admin.routes.ts.
  */
@@ -45,6 +53,8 @@ export async function getAdminOverviewController(
   }
 }
 
+// --- Pharmacy Applications & Store Lifecycle ---
+
 /**
  * Express HTTP controller: list pharmacy applications controller. Used in: admin.routes.ts.
  */
@@ -54,6 +64,7 @@ export async function listPharmacyApplicationsController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Parse and apply defaults for status filter and pagination query params
     const query = listApplicationsQuerySchema.parse(req.query);
     const result = await listPharmacyApplications(query);
     sendSuccess(
@@ -120,6 +131,7 @@ export async function rejectPharmacyApplicationController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Validate the rejection reason before updating application status
     const body = rejectApplicationSchema.parse(req.body);
     const application = await rejectPharmacyApplication(
       String(req.params.id),
@@ -173,6 +185,8 @@ export async function reactivatePharmacyController(
     next(error);
   }
 }
+
+// --- Customer Management ---
 
 /**
  * Express HTTP controller: list customers admin controller. Used in: admin.routes.ts.
@@ -231,6 +245,8 @@ export async function reactivateCustomerController(
   }
 }
 
+// --- Activity Logs ---
+
 /**
  * Express HTTP controller: list activity logs controller. Used in: admin.routes.ts.
  */
@@ -247,6 +263,8 @@ export async function listActivityLogsController(
     next(error);
   }
 }
+
+// --- Website Content Management (CMS) ---
 
 /**
  * Express HTTP controller: get admin content controller. Used in: admin.routes.ts.
@@ -306,6 +324,7 @@ export async function uploadContentAssetController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Require a multipart image buffer from multer before uploading to Cloudinary
     if (!req.file) {
       throw new AppError("Please select an image file to upload.", 400);
     }
@@ -316,6 +335,11 @@ export async function uploadContentAssetController(
   }
 }
 
+// --- Subscription Plans & Grants ---
+
+/**
+ * Express HTTP controller: get admin subscriptions controller. Used in: admin.routes.ts.
+ */
 export async function getAdminSubscriptionsController(
   _req: Request,
   res: Response,
@@ -329,6 +353,9 @@ export async function getAdminSubscriptionsController(
   }
 }
 
+/**
+ * Express HTTP controller: update subscription plans controller. Used in: admin.routes.ts.
+ */
 export async function updateSubscriptionPlansController(
   req: Request,
   res: Response,
@@ -343,6 +370,9 @@ export async function updateSubscriptionPlansController(
   }
 }
 
+/**
+ * Express HTTP controller: grant free month controller. Used in: admin.routes.ts.
+ */
 export async function grantFreeMonthController(
   req: Request,
   res: Response,

@@ -1,5 +1,6 @@
 "use client";
 
+// Customer forgot-password page: allows customers to reset their password via registered mobile number
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,6 +16,8 @@ import { customerForgotPassword } from "@/lib/authApi";
  */
 export default function CustomerForgotPasswordPage() {
   const router = useRouter();
+
+  // Form inputs and submission status state
   const [mobile, setMobile] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -22,6 +25,7 @@ export default function CustomerForgotPasswordPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
+  // Validate password fields and submit reset request
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -56,6 +60,7 @@ export default function CustomerForgotPasswordPage() {
 
   return (
     <BaseLayout>
+      {/* Centered glassmorphic password reset card */}
       <div className="mx-auto flex w-full max-w-[1440px] flex-1 items-center justify-center px-4 py-12 sm:px-6">
         <div className="w-full max-w-md rounded-2xl border border-white/75 bg-white/80 p-7 shadow-lg backdrop-blur-xl sm:p-8">
           <div className="mb-6">
@@ -71,6 +76,7 @@ export default function CustomerForgotPasswordPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Feedback banners */}
             {errorMessage && (
               <ErrorBanner title="Reset Failed" message={errorMessage} />
             )}

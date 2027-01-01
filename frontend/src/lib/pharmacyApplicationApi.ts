@@ -1,5 +1,14 @@
+/**
+ * Pharmacy onboarding & application API client module:
+ * retrieves public subscription plans, uploads logo/licence documents,
+ * submits new pharmacy applications, checks status, and handles resubmissions.
+ */
 import { apiRequest } from "./api";
 import { PaymentChannel } from "./orderApi";
+
+// ---------------------------------------------------------------------------
+// Subscription Plan & Application Types
+// ---------------------------------------------------------------------------
 
 export type SubscriptionPlanKey = "free_trial" | "1_month" | "6_months" | "1_year";
 
@@ -65,6 +74,13 @@ export interface PharmacyApplicationSummary {
   submittedAt: string;
 }
 
+// ---------------------------------------------------------------------------
+// Onboarding, File Upload & Status Endpoints
+// ---------------------------------------------------------------------------
+
+/**
+ * Fetches available subscription tiers shown during pharmacy registration.
+ */
 export function getPublicSubscriptionPlans() {
   return apiRequest<{ plans: SubscriptionPlanItem[] }>(
     "/pharmacy-applications/subscription-plans",

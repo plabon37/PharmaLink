@@ -1,7 +1,8 @@
+// Authentication and role-based authorization middleware using HTTP-only JWT session cookies.
 import { NextFunction, Request, Response } from "express";
 import { UserModel, UserRole } from "../modules/users/user.model";
 import { AppError } from "../utils/AppError";
-import { AUTH_COOKIE_NAME, verifySessionToken } from "../utils/jwt";
+import { AUTH_COOKIE_NAME, clearAuthCookie, verifySessionToken } from "../utils/jwt";
 
 export interface AuthenticatedUser {
   id: string;
@@ -12,6 +13,7 @@ export interface AuthenticatedUser {
   accountStatus: "active" | "pending" | "suspended";
 }
 
+// Augment Express Request to expose the authenticated user attached by middleware
 declare global {
   namespace Express {
     interface Request {
@@ -25,24 +27,29 @@ declare global {
  */
 export async function authenticate(
   req: Request,
-  _res: Response,
+  res: Response,
   next: NextFunction
 ): Promise<void> {
   try {
+    // Extract session JWT from HTTP-only cookie
     const token = req.cookies?.[AUTH_COOKIE_NAME] as string | undefined;
     if (!token) {
       throw new AppError("Authentication required. Please log in.", 401);
     }
 
+    // Verify token signature, expiration, and session version; clear cookie if invalid
     let decoded;
     try {
       decoded = verifySessionToken(token);
     } catch {
+      clearAuthCookie(res);
       throw new AppError("Session expired or invalid. Please log in again.", 401);
     }
 
+    // Re-load user from DB so status changes or deletions take effect immediately
     const user = await UserModel.findById(decoded.sub).lean();
     if (!user) {
+      clearAuthCookie(res);
       throw new AppError("Account not found. Please log in again.", 401);
     }
 
@@ -53,6 +60,7 @@ export async function authenticate(
       );
     }
 
+    // Attach sanitized user snapshot to request for downstream controllers
     req.user = {
       id: user._id.toString(),
       role: user.role,
@@ -73,16 +81,18 @@ export async function authenticate(
  */
 export async function optionalAuthenticate(
   req: Request,
-  _res: Response,
+  res: Response,
   next: NextFunction
 ): Promise<void> {
+  const token = req.cookies?.[AUTH_COOKIE_NAME] as string | undefined;
   try {
-    const token = req.cookies?.[AUTH_COOKIE_NAME] as string | undefined;
+    // Proceed as guest when no auth cookie is present
     if (!token) {
       next();
       return;
     }
 
+    // Populate req.user if token and active account are valid
     const decoded = verifySessionToken(token);
     const user = await UserModel.findById(decoded.sub).lean();
     if (user && user.accountStatus !== "suspended") {
@@ -96,6 +106,9 @@ export async function optionalAuthenticate(
       };
     }
   } catch {
+    if (token) {
+      clearAuthCookie(res);
+    }
     // Ignore invalid/expired cookie for optional auth
   }
   next();
@@ -111,6 +124,7 @@ export function authorizeRoles(...allowedRoles: UserRole[]) {
       return;
     }
 
+    // Reject authenticated users whose role is not in the route's allowlist
     if (!allowedRoles.includes(req.user.role)) {
       next(
         new AppError(

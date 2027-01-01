@@ -1,3 +1,8 @@
+/**
+ * Public storefront shell layout providing the sticky header (branding,
+ * primary nav, notifications, cart badge, portal menu, mobile drawer)
+ * and dynamic CMS-driven footer.
+ */
 "use client";
 
 import React, { useEffect, useState } from "react";
@@ -10,6 +15,7 @@ import {
   getPublicWebsiteContent,
 } from "@/lib/discoveryApi";
 
+// Fallback branding/contact metadata shown before public CMS content loads
 const DEFAULT_PUBLIC_CONTENT: PublicWebsiteContent = {
   siteName: "PharmaLink",
   siteTagline: "Trusted Pharmacy Marketplace",
@@ -38,6 +44,7 @@ export function BaseLayout({ children }: { children: React.ReactNode }) {
     DEFAULT_PUBLIC_CONTENT
   );
 
+  // Hydrate header/footer branding from published CMS content
   useEffect(() => {
     let active = true;
     getPublicWebsiteContent()
@@ -58,6 +65,7 @@ export function BaseLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-transparent text-slate-900">
+      {/* Sticky Top Navbar */}
       <header className="sticky top-0 z-40 w-full border-b border-white/60 bg-white/75 shadow-xs backdrop-blur-xl">
         <div className="mx-auto flex w-full max-w-[1440px] items-center justify-between gap-2 px-3 py-3 sm:px-6 sm:py-3.5 lg:px-10">
           <Link href="/" className="flex min-w-0 items-center gap-2 sm:gap-3">
@@ -197,6 +205,7 @@ export function BaseLayout({ children }: { children: React.ReactNode }) {
 
       <main className="flex w-full flex-1 flex-col">{children}</main>
 
+      {/* Public Storefront Footer */}
       <footer className="w-full border-t border-emerald-900/30 bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 text-slate-300">
         <div className="mx-auto w-full max-w-[1440px] px-4 py-10 sm:px-6 lg:px-10">
           <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">

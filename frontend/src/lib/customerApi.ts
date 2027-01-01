@@ -1,5 +1,13 @@
+/**
+ * Customer account API client module covering registration, login,
+ * profile updates, and saved delivery address CRUD operations.
+ */
 import { apiRequest } from "./api";
 import { AuthUser } from "./authApi";
+
+// ---------------------------------------------------------------------------
+// Customer & Address Types
+// ---------------------------------------------------------------------------
 
 export interface CustomerProfile extends AuthUser {
   createdAt?: string;
@@ -34,6 +42,10 @@ export interface AddressInputPayload {
   longitude?: number;
   isDefault?: boolean;
 }
+
+// ---------------------------------------------------------------------------
+// Customer Auth & Profile Endpoints
+// ---------------------------------------------------------------------------
 
 /**
  * Frontend API / client helper: customer register. Used in: auth.controller.ts, auth.routes.ts, auth.validation.ts, page.tsx.
@@ -81,6 +93,10 @@ export function updateCustomerProfile(payload: {
     body: JSON.stringify(payload),
   });
 }
+
+// ---------------------------------------------------------------------------
+// Customer Address Book Endpoints
+// ---------------------------------------------------------------------------
 
 /**
  * Frontend API / client helper: list customer addresses. Used in: customer.controller.ts, customer.routes.ts, customer.service.ts, page.tsx.

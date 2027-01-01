@@ -1,3 +1,10 @@
+/**
+ * Admin Service
+ *
+ * Implements Super Admin business logic for dashboard overview metrics, pharmacy
+ * application review and store suspension/reactivation, customer moderation,
+ * activity logging, landing page CMS management, and subscription analytics.
+ */
 import mongoose from "mongoose";
 import { AppError } from "../../utils/AppError";
 import { uploadBufferToCloudinary } from "../../utils/cloudinary";
@@ -17,10 +24,13 @@ import { listSubscriptionPlans } from "../subscriptions/subscriptionPlan.service
 import { UserModel } from "../users/user.model";
 import { ActivityLogModel } from "./activityLog.model";
 
+// --- Dashboard Overview ---
+
 /**
  * Backend service: get admin overview. Used in: admin.controller.ts, admin.routes.ts, page.tsx, adminApi.ts.
  */
 export async function getAdminOverview() {
+  // Run summary counts concurrently for dashboard KPI cards
   const [
     totalRegisteredPharmacies,
     approvedActivePharmacies,
@@ -44,6 +54,8 @@ export async function getAdminOverview() {
   };
 }
 
+// --- Pharmacy Applications & Store Management ---
+
 /**
  * Backend service: list pharmacy applications. Used in: admin.controller.ts, admin.routes.ts.
  */
@@ -52,10 +64,12 @@ export async function listPharmacyApplications(params: {
   page: number;
   limit: number;
 }) {
+  // Ensure legacy pharmacies have normalized subscription metadata before computing metrics
   await backfillExistingPharmaciesSubscriptions();
   const { status, page, limit } = params;
   const skip = (page - 1) * limit;
 
+  // Build query filter; "suspended" and "approved" derive from PharmacyModel.isSuspended
   let filter: Record<string, unknown> = {};
 
   if (status === "pending" || status === "rejected") {
@@ -74,6 +88,7 @@ export async function listPharmacyApplications(params: {
     filter = { _id: { $in: ids } };
   }
 
+  // Fetch paginated applications and matching total count
   const [applications, total] = await Promise.all([
     PharmacyApplicationModel.find(filter)
       .sort({ submittedAt: -1 })
@@ -83,6 +98,7 @@ export async function listPharmacyApplications(params: {
     PharmacyApplicationModel.countDocuments(filter),
   ]);
 
+  // Join corresponding Pharmacy records to attach live suspension and subscription state
   const appIds = applications.map((a) => a._id);
   const pharmacies = await PharmacyModel.find({
     applicationId: { $in: appIds },
@@ -96,6 +112,7 @@ export async function listPharmacyApplications(params: {
     pharmacies.map((p) => [p.applicationId.toString(), p])
   );
 
+  // Merge application fields, pharmacy state, and derived subscription countdown metrics
   const items = applications.map((app) => {
     const pharmacy = pharmacyMap.get(app._id.toString());
     const subMetrics = computeSubscriptionMetrics(
@@ -170,6 +187,7 @@ export async function getPharmacyApplicationById(applicationId: string) {
     throw new AppError("Pharmacy application not found.", 404);
   }
 
+  // Attach live store suspension status and logo if the pharmacy record exists
   const pharmacy = await PharmacyModel.findOne({
     applicationId: app._id,
   })
@@ -222,6 +240,7 @@ export async function approvePharmacyApplication(
     throw new AppError("Pharmacy application not found.", 404);
   }
 
+  // Prevent re-approving or directly approving rejected submissions
   if (app.status === "approved") {
     throw new AppError("This pharmacy application is already approved.", 400);
   }
@@ -232,12 +251,14 @@ export async function approvePharmacyApplication(
     );
   }
 
+  // Compute subscription window starting at approval time
   const startDate = new Date();
   const durationDays = app.subscriptionDurationDays || 30;
   const endDate = new Date(
     startDate.getTime() + durationDays * 24 * 60 * 60 * 1000
   );
 
+  // Upsert the live Pharmacy storefront document from the approved application
   const approvedPharmacy = await PharmacyModel.findOneAndUpdate(
     { ownerId: app.ownerId },
     {
@@ -274,6 +295,7 @@ export async function approvePharmacyApplication(
     { upsert: true, new: true, setDefaultsOnInsert: true }
   );
 
+  // Link the initial subscription payment record to the newly created pharmacy and period
   if (app.subscriptionTransactionId) {
     await SubscriptionPaymentModel.updateOne(
       { transactionId: app.subscriptionTransactionId },
@@ -288,6 +310,7 @@ export async function approvePharmacyApplication(
     );
   }
 
+  // Activate the pharmacy owner's user account so they can sign in
   await UserModel.findByIdAndUpdate(app.ownerId, {
     accountStatus: "active",
   });
@@ -307,6 +330,7 @@ export async function approvePharmacyApplication(
     details: `Approved pharmacy "${app.pharmacyName}" (${app.email}).`,
   });
 
+  // Email notification is best-effort; do not fail approval if SMTP errors
   try {
     await sendPharmacyApprovedEmail({
       to: app.email,
@@ -344,6 +368,7 @@ export async function rejectPharmacyApplication(
     );
   }
 
+  // Mark application rejected and flag any onboarding payment as refunded
   app.status = "rejected";
   app.subscriptionPaymentStatus = "refunded";
   app.rejectionReason = reason;
@@ -358,6 +383,7 @@ export async function rejectPharmacyApplication(
     );
   }
 
+  // Keep owner account pending until they resubmit
   await UserModel.findByIdAndUpdate(app.ownerId, {
     accountStatus: "pending",
   });
@@ -384,6 +410,7 @@ export async function suspendPharmacyByApplication(
     throw new AppError("Invalid application ID.", 400);
   }
 
+  // Backfill the Pharmacy document on demand if an older approved application lacks one
   let pharmacy = await PharmacyModel.findOne({ applicationId });
   if (!pharmacy) {
     const app = await PharmacyApplicationModel.findById(applicationId);
@@ -419,6 +446,7 @@ export async function suspendPharmacyByApplication(
     throw new AppError("This pharmacy is already suspended.", 400);
   }
 
+  // Suspend both the store listing and the owner's login access
   pharmacy.isSuspended = true;
   pharmacy.suspendedReason = "admin";
   await pharmacy.save();
@@ -458,6 +486,7 @@ export async function reactivatePharmacyByApplication(
     throw new AppError("This pharmacy is already active.", 400);
   }
 
+  // Lift suspension; grant admin override if the subscription end date has already passed
   pharmacy.isSuspended = false;
   pharmacy.suspendedReason = undefined;
   if (
@@ -483,6 +512,8 @@ export async function reactivatePharmacyByApplication(
   return getPharmacyApplicationById(applicationId);
 }
 
+// --- Customer Moderation ---
+
 /**
  * Backend service: list customers for admin. Used in: admin.controller.ts.
  */
@@ -494,6 +525,7 @@ export async function listCustomersForAdmin(query: {
   const { search, page, limit } = query;
   const skip = (page - 1) * limit;
 
+  // Escape user input before building a case-insensitive regex across name, email, and mobile
   const filter: Record<string, unknown> = { role: "customer" };
   if (search) {
     const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -554,6 +586,7 @@ export async function setCustomerAccountStatus(
   customer.accountStatus = nextStatus;
   await customer.save();
 
+  // Record customer moderation action in the admin audit log
   await ActivityLogModel.create({
     adminId: new mongoose.Types.ObjectId(adminId),
     actionType:
@@ -577,6 +610,8 @@ export async function setCustomerAccountStatus(
   };
 }
 
+// --- Activity Logs ---
+
 /**
  * Backend service: list activity logs. Used in: admin.controller.ts, admin.routes.ts.
  */
@@ -592,6 +627,7 @@ export async function listActivityLogs(page: number, limit: number) {
     ActivityLogModel.countDocuments(),
   ]);
 
+  // Normalize populated admin metadata with fallback defaults
   return {
     items: logs.map((l) => {
       const admin = l.adminId as unknown as {
@@ -618,10 +654,13 @@ export async function listActivityLogs(page: number, limit: number) {
   };
 }
 
+// --- Website Content Management (CMS) ---
+
 /**
  * Backend service: get admin website content. Used in: admin.controller.ts.
  */
 export async function getAdminWebsiteContent() {
+  // Lazily initialize the singleton CMS document if it does not exist yet
   let doc = await WebsiteContentModel.findOne({ key: "default" });
   if (!doc) {
     doc = await WebsiteContentModel.create({ key: "default" });
@@ -641,6 +680,7 @@ export async function saveWebsiteContentDraft(input: IWebsiteContentBlock) {
   if (!doc) {
     doc = await WebsiteContentModel.create({ key: "default" });
   }
+  // Update draft without altering live published content
   doc.draft = input;
   await doc.save();
 
@@ -659,6 +699,7 @@ export async function publishWebsiteContent() {
   if (!doc) {
     doc = await WebsiteContentModel.create({ key: "default" });
   }
+  // Promote current draft snapshot to live published content
   doc.published = doc.draft;
   doc.publishedAt = new Date();
   await doc.save();
@@ -681,6 +722,8 @@ export async function uploadWebsiteContentAsset(buffer: Buffer) {
   return { url: uploaded.url, publicId: uploaded.publicId };
 }
 
+// --- Subscription Analytics & Payment History ---
+
 /**
  * Backend service: get subscription overview, plans, and pharmacy subscription payments for Super Admin.
  */
@@ -699,6 +742,7 @@ export async function getAdminSubscriptionsDashboard() {
     apps.map((a) => [a._id.toString(), a.status])
   );
 
+  // Aggregate net revenue and active paid counts per plan, excluding refunded/rejected entries
   let totalRevenue = 0;
   const byPlan: Record<string, { count: number; revenue: number }> = {
     free_trial: { count: 0, revenue: 0 },

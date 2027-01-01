@@ -1,5 +1,10 @@
+/**
+ * Mongoose model and schema for pharmacy medicine inventory items.
+ * Supports soft deletion, stock/price tracking, and expiry-based alerting.
+ */
 import mongoose, { Document, Model, Schema } from "mongoose";
 
+// TypeScript representation of a persisted Medicine document
 export interface IMedicine extends Document {
   _id: mongoose.Types.ObjectId;
   pharmacyId: mongoose.Types.ObjectId;
@@ -18,6 +23,7 @@ export interface IMedicine extends Document {
   updatedAt: Date;
 }
 
+// Core medicine schema linked to an owning Pharmacy record
 const medicineSchema = new Schema<IMedicine>(
   {
     pharmacyId: {
@@ -78,6 +84,7 @@ const medicineSchema = new Schema<IMedicine>(
       type: Date,
       required: true,
     },
+    // Soft-delete flag so historical orders keep referencing medicine metadata
     isDeleted: {
       type: Boolean,
       default: false,
@@ -88,9 +95,11 @@ const medicineSchema = new Schema<IMedicine>(
   }
 );
 
+// Compound indexes for expiry alert queries and alphabetical catalogue listings
 medicineSchema.index({ pharmacyId: 1, isDeleted: 1, expiryDate: 1 });
 medicineSchema.index({ pharmacyId: 1, isDeleted: 1, name: 1 });
 
+// Reuse existing compiled model in hot-reload environments
 export const MedicineModel: Model<IMedicine> =
   mongoose.models.Medicine ||
   mongoose.model<IMedicine>("Medicine", medicineSchema);

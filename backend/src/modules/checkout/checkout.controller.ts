@@ -1,3 +1,7 @@
+/**
+ * Checkout HTTP controller for previewing order totals, delivery eligibility,
+ * and prescription verification before order placement.
+ */
 import { NextFunction, Request, Response } from "express";
 import { sendSuccess } from "../../utils/apiResponse";
 import { computeCheckoutSummary } from "./checkout.service";
@@ -12,6 +16,7 @@ export async function checkoutSummaryController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Validate delivery address/coordinates and optional prescription ID, then compute summary.
     const body = checkoutSummarySchema.parse(req.body);
     const summary = await computeCheckoutSummary(req.user!.id, body);
     sendSuccess(res, { summary }, "Checkout summary calculated.");

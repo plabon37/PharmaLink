@@ -1,5 +1,7 @@
 "use client";
 
+// Public pharmacy store page: shows pharmacy details, delivery slab/radius status, searchable
+// medicine catalogue, stock-aware quantity controls, and single-pharmacy cart conflict modal.
 import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
@@ -29,10 +31,12 @@ function PharmacyStoreContent() {
   const searchParams = useSearchParams();
   const pharmacyId = params?.id ?? "";
 
+  // Store metadata and loading/error state
   const [pharmacy, setPharmacy] = useState<PublicPharmacyStore | null>(null);
   const [storeLoading, setStoreLoading] = useState(true);
   const [storeError, setStoreError] = useState<string | null>(null);
 
+  // Medicine catalogue, debounced search, and cart interaction state
   const [medicines, setMedicines] = useState<PublicMedicineCard[]>([]);
   const [medLoading, setMedLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -47,6 +51,7 @@ function PharmacyStoreContent() {
     message: string;
   } | null>(null);
 
+  // Debounce search input before querying pharmacy medicine catalogue
   useEffect(() => {
     const t = window.setTimeout(() => {
       setDebouncedSearch(search);
@@ -54,6 +59,7 @@ function PharmacyStoreContent() {
     return () => window.clearTimeout(t);
   }, [search]);
 
+  // Load pharmacy profile and distance/serviceability using URL coordinates or saved customer location
   useEffect(() => {
     if (!pharmacyId) return;
     let active = true;
@@ -104,6 +110,7 @@ function PharmacyStoreContent() {
     };
   }, [pharmacyId, searchParams]);
 
+  // Fetch active medicines for this pharmacy whenever pharmacyId or debounced search changes
   useEffect(() => {
     if (!pharmacyId) return;
     let active = true;
@@ -126,6 +133,7 @@ function PharmacyStoreContent() {
     };
   }, [pharmacyId, debouncedSearch]);
 
+  // Quantity selection helpers clamped to available stock
   const getQty = (medId: string) => quantities[medId] ?? 1;
 
   const updateQty = (medId: string, next: number, maxStock: number) => {
@@ -133,6 +141,7 @@ function PharmacyStoreContent() {
     setQuantities((prev) => ({ ...prev, [medId]: clamped }));
   };
 
+  // Add selected quantity to cart; prompt user if cart already holds items from another pharmacy
   const handleAddToCart = async (
     med: PublicMedicineCard,
     replaceCart = false
@@ -187,6 +196,7 @@ function PharmacyStoreContent() {
     }
   };
 
+  // Replace existing single-pharmacy cart with the new pharmacy's item after user confirmation
   const handleConfirmReplaceCart = async () => {
     if (!replacePrompt) return;
     setAddingMedId(replacePrompt.medicineId);
@@ -599,6 +609,7 @@ function PharmacyStoreContent() {
  */
 export default function PharmacyStorePage() {
   return (
+    /* Suspense boundary required for useSearchParams in client component */
     <Suspense
       fallback={
         <BaseLayout>

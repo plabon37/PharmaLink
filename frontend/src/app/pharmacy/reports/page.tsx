@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * Pharmacy Sales & Reports Page
+ * Displays revenue KPIs (excluding cancelled orders) and a medicine-wise sales breakdown.
+ */
+
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,6 +15,7 @@ import { apiRequest } from "@/lib/api";
 import { logoutUser } from "@/lib/authApi";
 import { PharmacyProfile, getMyPharmacy } from "@/lib/pharmacyApi";
 
+// Shape of the pharmacy sales & analytics report returned by /pharmacy/me/reports
 interface PharmacySalesReport {
   totalSales: number;
   todaysSales: number;
@@ -34,6 +40,7 @@ export default function PharmacyReportsPage() {
   const [report, setReport] = useState<PharmacySalesReport | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Fetch authenticated pharmacy profile and sales report in parallel on mount
   useEffect(() => {
     let active = true;
 
@@ -61,12 +68,14 @@ export default function PharmacyReportsPage() {
     };
   }, [router]);
 
+  // Sign out and return to pharmacy login
   const handleLogout = async () => {
     await logoutUser();
     router.replace("/pharmacy/login");
     router.refresh();
   };
 
+  // Loading gate while profile and report data are fetched
   if (loading || !pharmacy || !report) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-transparent">
@@ -75,6 +84,7 @@ export default function PharmacyReportsPage() {
     );
   }
 
+  // Top-level KPI summary cards displayed in the 6-column grid
   const summaryCards = [
     { label: "Total Sales", value: `৳${report.totalSales.toFixed(2)}` },
     { label: "Today's Sales", value: `৳${report.todaysSales.toFixed(2)}` },
@@ -90,6 +100,7 @@ export default function PharmacyReportsPage() {
   return (
     <PharmacyLayout>
       <div className="space-y-8">
+        {/* Page Header */}
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
             Sales &amp; Reports
@@ -100,6 +111,7 @@ export default function PharmacyReportsPage() {
           </p>
         </div>
 
+        {/* Summary KPI Cards */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
           {summaryCards.map((c) => (
             <div
@@ -116,6 +128,7 @@ export default function PharmacyReportsPage() {
           ))}
         </div>
 
+        {/* Medicine-Wise Sales Breakdown Table */}
         <section className="space-y-4">
           <h2 className="text-lg font-bold text-slate-900">
             Medicine-Wise Sales

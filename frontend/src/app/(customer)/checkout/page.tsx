@@ -1,5 +1,7 @@
 "use client";
 
+// Checkout page: manages saved/new delivery address selection, 5 km distance & delivery charge
+// calculation via map pin/GPS, inline prescription verification, and handoff to payment.
 import React, { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -22,6 +24,7 @@ import {
   uploadPrescriptionFile,
 } from "@/lib/prescriptionApi";
 
+// Client-only map pin picker for 5 km radius distance calculation
 const MapPinPicker = dynamic(
   () =>
     import("@/components/pharmacy/MapPinPicker").then(
@@ -67,6 +70,7 @@ export default function CheckoutPage() {
   const [uploadingRx, setUploadingRx] = useState(false);
   const [rxMessage, setRxMessage] = useState<string | null>(null);
 
+  // Query backend for live checkout subtotal, distance, delivery fee, and prescription check
   const runSummaryCalculation = useCallback(
     async (opts: {
       mode: "saved" | "new";
@@ -133,6 +137,7 @@ export default function CheckoutPage() {
     []
   );
 
+  // Load profile, saved addresses, and prescriptions on mount; restore default pin and recalculate summary
   useEffect(() => {
     let active = true;
 
@@ -225,6 +230,7 @@ export default function CheckoutPage() {
     };
   }, [router, runSummaryCalculation]);
 
+  // Select a saved address and recalculate delivery charge using its coordinates or current pin
   const handleSelectAddress = (addr: CustomerAddress) => {
     setAddressMode("saved");
     setSelectedAddressId(addr.id);
@@ -244,6 +250,7 @@ export default function CheckoutPage() {
     });
   };
 
+  // Capture browser GPS position, reveal map, and recalculate delivery summary
   const handleUseGps = () => {
     if (!navigator.geolocation) {
       setErrorMessage("Geolocation is not supported by your browser.");
@@ -285,6 +292,7 @@ export default function CheckoutPage() {
     );
   };
 
+  // Apply manually pinned map coordinates and recalculate distance/delivery fee
   const handleApplyPin = () => {
     setHasPin(true);
     void runSummaryCalculation({
@@ -309,6 +317,7 @@ export default function CheckoutPage() {
     });
   };
 
+  // Upload a prescription directly from checkout and re-validate cart medicines against it
   const handleUploadRxInline = async (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
@@ -362,6 +371,7 @@ export default function CheckoutPage() {
     }
   };
 
+  // Validate address/pin/prescription requirements, persist verified summary, and proceed to payment
   const handleConfirmOrder = async () => {
     if (!summary) return;
     setErrorMessage(null);

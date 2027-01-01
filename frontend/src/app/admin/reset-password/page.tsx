@@ -1,5 +1,6 @@
 "use client";
 
+// Super Admin password reset page: verifies 6-digit OTP from sessionStorage challenge and sets a new password
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -23,6 +24,8 @@ interface StoredChallenge extends OtpChallengeResponse {
  */
 export default function AdminResetPasswordPage() {
   const router = useRouter();
+
+  // Challenge hydration and form state
   const [challenge, setChallenge] = useState<StoredChallenge | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [otp, setOtp] = useState("");
@@ -39,6 +42,7 @@ export default function AdminResetPasswordPage() {
   const [isResending, setIsResending] = useState(false);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
 
+  // Load OTP reset challenge and initial resend cooldown from sessionStorage
   useEffect(() => {
     const raw = sessionStorage.getItem("admin_reset_otp_challenge");
     const timer = window.setTimeout(() => {
@@ -63,6 +67,7 @@ export default function AdminResetPasswordPage() {
     return () => window.clearTimeout(timer);
   }, []);
 
+  // Tick down OTP resend cooldown timer every second
   useEffect(() => {
     if (cooldownSeconds <= 0) return;
     const interval = window.setInterval(() => {
@@ -71,6 +76,7 @@ export default function AdminResetPasswordPage() {
     return () => window.clearInterval(interval);
   }, [cooldownSeconds]);
 
+  // Validate OTP + new password fields and complete password reset
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!challenge) return;
@@ -123,6 +129,7 @@ export default function AdminResetPasswordPage() {
     }
   };
 
+  // Request a fresh reset OTP once cooldown expires
   const handleResend = async () => {
     if (!challenge || cooldownSeconds > 0) return;
     setErrorMessage(null);
@@ -170,6 +177,7 @@ export default function AdminResetPasswordPage() {
     );
   }
 
+  // Prompt user to restart forgot-password flow if no active reset challenge exists
   if (!challenge) {
     return (
       <AdminAuthLayout

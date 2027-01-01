@@ -1,10 +1,16 @@
+/**
+ * Mongoose schema and TypeScript interfaces for persistent shopping carts.
+ * Supports single-pharmacy carts owned by either a logged-in customer or a guest cookie key.
+ */
 import mongoose, { Document, Model, Schema } from "mongoose";
 
+// Embedded line-item shape representing a reserved medicine quantity in a cart.
 export interface ICartItem {
   medicineId: mongoose.Types.ObjectId;
   quantity: number;
 }
 
+// Cart document interface supporting either customerId or guestKey ownership.
 export interface ICart extends Document {
   _id: mongoose.Types.ObjectId;
   customerId?: mongoose.Types.ObjectId;
@@ -16,6 +22,7 @@ export interface ICart extends Document {
   updatedAt: Date;
 }
 
+// Sub-schema for individual cart items (no separate _id per line item).
 const cartItemSchema = new Schema<ICartItem>(
   {
     medicineId: {
@@ -32,6 +39,7 @@ const cartItemSchema = new Schema<ICartItem>(
   { _id: false }
 );
 
+// Top-level cart schema enforcing one active cart per customer or guest key.
 const cartSchema = new Schema<ICart>(
   {
     customerId: {
@@ -54,6 +62,7 @@ const cartSchema = new Schema<ICart>(
       type: [cartItemSchema],
       default: [],
     },
+    // Indexed expiration timestamp used to clean up abandoned guest carts.
     expiresAt: {
       type: Date,
       index: true,
@@ -64,5 +73,6 @@ const cartSchema = new Schema<ICart>(
   }
 );
 
+// Reuse existing compiled model in watch/test reloads, otherwise register "Cart".
 export const CartModel: Model<ICart> =
   mongoose.models.Cart || mongoose.model<ICart>("Cart", cartSchema);

@@ -1,3 +1,4 @@
+// Standardized JSON response envelopes and helpers for all API endpoints.
 import { Response } from "express";
 
 export interface ApiSuccessPayload<T> {
@@ -23,6 +24,7 @@ export function sendSuccess<T>(
   statusCode = 200,
   meta?: Record<string, unknown>
 ): Response<ApiSuccessPayload<T>> {
+  // Include optional pagination/metadata only when provided
   const payload: ApiSuccessPayload<T> = {
     success: true,
     message,
@@ -42,6 +44,7 @@ export function sendError(
   statusCode = 500,
   errors?: Record<string, string[]>
 ): Response<ApiErrorPayload> {
+  // Include optional field-level validation error map when provided
   const payload: ApiErrorPayload = {
     success: false,
     message,

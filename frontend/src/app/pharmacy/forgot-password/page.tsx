@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * Pharmacy Forgot Password Page
+ * Allows pharmacy owners to reset their account password using their registered email.
+ */
+
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -14,6 +19,7 @@ import { pharmacyForgotPassword } from "@/lib/authApi";
  * Next.js page component: pharmacy forgot password page.
  */
 export default function PharmacyForgotPasswordPage() {
+  // Form input and submission feedback state
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -22,6 +28,7 @@ export default function PharmacyForgotPasswordPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
+  // Validate password rules, submit reset request, and redirect to login on success
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -56,6 +63,7 @@ export default function PharmacyForgotPasswordPage() {
 
   return (
     <BaseLayout>
+      {/* Centered Password Reset Card */}
       <div className="mx-auto flex w-full max-w-[1440px] flex-1 items-center justify-center px-4 py-12 sm:px-6">
         <div className="w-full max-w-md rounded-2xl border border-white/75 bg-white/80 p-7 shadow-lg backdrop-blur-xl sm:p-8">
           <div className="mb-6">
@@ -70,7 +78,9 @@ export default function PharmacyForgotPasswordPage() {
             </p>
           </div>
 
+          {/* Password Reset Form */}
           <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Feedback Banners */}
             {errorMessage && (
               <ErrorBanner title="Reset Failed" message={errorMessage} />
             )}
@@ -80,6 +90,7 @@ export default function PharmacyForgotPasswordPage() {
               </div>
             )}
 
+            {/* Email & New Password Fields */}
             <Input
               label="Registered Pharmacy Email"
               type="email"

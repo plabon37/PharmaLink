@@ -1,8 +1,10 @@
+// Socket.IO server initialization with cookie-based JWT authentication and per-user/per-role rooms.
 import { Server as HttpServer } from "http";
 import { Server as SocketIOServer } from "socket.io";
 import { env } from "../config/env";
 import { AUTH_COOKIE_NAME, verifySessionToken } from "../utils/jwt";
 
+// Singleton reference shared across services that emit realtime notifications
 let ioInstance: SocketIOServer | null = null;
 
 /**
@@ -32,6 +34,7 @@ export function initSocketServer(httpServer: HttpServer): SocketIOServer {
     },
   });
 
+  // Handshake auth middleware: verify the HTTP-only session cookie before accepting connections
   io.use((socket, next) => {
     try {
       const cookies = parseCookies(socket.handshake.headers.cookie);
@@ -49,6 +52,7 @@ export function initSocketServer(httpServer: HttpServer): SocketIOServer {
     }
   });
 
+  // Subscribe each authenticated socket to targeted user and role broadcast rooms
   io.on("connection", (socket) => {
     const userId = socket.data.userId as string | undefined;
     const role = socket.data.role as string | undefined;

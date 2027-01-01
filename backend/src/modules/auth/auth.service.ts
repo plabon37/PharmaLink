@@ -1,3 +1,9 @@
+/**
+ * Authentication Service
+ *
+ * Implements credential verification, Super Admin OTP challenge issuance and
+ * validation, JWT session creation, and role-specific password management.
+ */
 import crypto from "crypto";
 import { AppError } from "../../utils/AppError";
 import {
@@ -12,8 +18,11 @@ import { PharmacyApplicationModel } from "../pharmacyApplications/pharmacyApplic
 import { UserModel } from "../users/user.model";
 import { OtpChallengeModel, OtpPurpose } from "./otpChallenge.model";
 
+// OTP lifetime and resend rate-limit constants
 const OTP_EXPIRY_MS = 5 * 60 * 1000; // 5 minutes
 const OTP_RESEND_COOLDOWN_MS = 60 * 1000; // 60 seconds
+
+// --- OTP Challenge Helpers ---
 
 /**
  * Backend service: generate six digit otp.
@@ -26,6 +35,7 @@ function generateSixDigitOtp(): string {
  * Backend service: hash otp.
  */
 function hashOtp(otp: string): string {
+  // Store a one-way SHA-256 digest instead of the raw OTP
   return crypto.createHash("sha256").update(otp).digest("hex");
 }
 
@@ -48,6 +58,7 @@ async function createAndSendOtpChallenge(
   const expiresAt = new Date(now + OTP_EXPIRY_MS);
   const resendAvailableAt = new Date(now + OTP_RESEND_COOLDOWN_MS);
 
+  // Persist the hashed challenge with expiry, cooldown, and retry cap
   const challenge = await OtpChallengeModel.create({
     userId,
     purpose,
@@ -58,12 +69,14 @@ async function createAndSendOtpChallenge(
     maxAttempts: 5,
   });
 
+  // Deliver the plaintext OTP to the Super Admin's email
   const { deliveredVia } = await sendOtpEmail({
     to: email,
     otp,
     purpose,
   });
 
+  // Bind the challenge ID and purpose into a short-lived signed JWT
   const challengeToken = signChallengeToken(
     userId,
     challenge._id.toString(),
@@ -77,6 +90,8 @@ async function createAndSendOtpChallenge(
     deliveredVia,
   };
 }
+
+// --- Super Admin Authentication & Password Reset ---
 
 /**
  * Backend service: initiate admin login. Used in: auth.controller.ts.
@@ -101,6 +116,7 @@ export async function initiateAdminLogin(email: string, password: string) {
     throw new AppError("Invalid email or password", 401);
   }
 
+  // Credentials are valid; issue the 2FA OTP challenge
   return createAndSendOtpChallenge(
     admin._id.toString(),
     admin.email,
@@ -116,6 +132,7 @@ async function validateOtpChallenge(
   otp: string,
   expectedPurpose: OtpPurpose
 ) {
+  // Verify JWT signature and expiration of the challenge token
   let decoded;
   try {
     decoded = verifyChallengeToken(challengeToken);
@@ -150,6 +167,7 @@ async function validateOtpChallenge(
     );
   }
 
+  // Compare hashed OTP and increment failed attempt counter on mismatch
   const incomingHash = hashOtp(otp);
   if (incomingHash !== challenge.otpHash) {
     challenge.attempts += 1;
@@ -163,6 +181,7 @@ async function validateOtpChallenge(
     );
   }
 
+  // Mark challenge as consumed so the OTP cannot be replayed
   challenge.consumedAt = new Date();
   await challenge.save();
 
@@ -184,6 +203,7 @@ export async function verifyAdminLoginOtp(challengeToken: string, otp: string) {
     throw new AppError("This Super Admin account is suspended.", 403);
   }
 
+  // OTP verified; issue the authenticated session JWT
   const sessionToken = signSessionToken(admin._id.toString(), admin.role);
 
   return {
@@ -221,6 +241,7 @@ export async function resendAdminOtp(challengeToken: string) {
     throw new AppError("This verification session is no longer active.", 400);
   }
 
+  // Enforce the 60-second resend cooldown
   const now = Date.now();
   if (challenge.resendAvailableAt.getTime() > now) {
     const waitSeconds = Math.ceil(
@@ -237,6 +258,7 @@ export async function resendAdminOtp(challengeToken: string) {
     throw new AppError("Super Admin account not found.", 404);
   }
 
+  // Rotate OTP, reset attempt counter, and refresh expiry/cooldown windows
   const otp = generateSixDigitOtp();
   const expiresAt = new Date(now + OTP_EXPIRY_MS);
   const resendAvailableAt = new Date(now + OTP_RESEND_COOLDOWN_MS);
@@ -313,6 +335,8 @@ export async function resetAdminPassword(
   return { updated: true };
 }
 
+// --- Pharmacy Owner Authentication ---
+
 /**
  * Backend service: login pharmacy owner. Used in: auth.controller.ts.
  */
@@ -339,6 +363,7 @@ export async function loginPharmacyOwner(email: string, password: string) {
     );
   }
 
+  // Surface rejection reason or pending-approval notice for unapproved pharmacies
   if (owner.accountStatus === "pending") {
     const application = await PharmacyApplicationModel.findOne({
       ownerId: owner._id,
@@ -369,6 +394,7 @@ export async function loginPharmacyOwner(email: string, password: string) {
     );
   }
 
+  // Allow login when suspended solely due to expired subscription so owner can renew
   if (pharmacy.isSuspended && pharmacy.suspendedReason !== "subscription_expired") {
     throw new AppError(
       "Your pharmacy store is currently suspended by Super Admin.",
@@ -399,6 +425,8 @@ export async function loginPharmacyOwner(email: string, password: string) {
   };
 }
 
+// --- Customer Registration & Login ---
+
 /**
  * Backend service: register customer account. Used in: auth.controller.ts.
  */
@@ -421,6 +449,7 @@ export async function registerCustomerAccount(input: {
     );
   }
 
+  // Hash password and immediately activate customer account
   const passwordHash = await hashPassword(input.password);
   const customer = await UserModel.create({
     role: "customer",
@@ -487,6 +516,8 @@ export async function loginCustomerAccount(mobile: string, password: string) {
   };
 }
 
+// --- Password Recovery & Account Password Change ---
+
 /**
  * Backend service: forgot customer password. Used in: auth.controller.ts.
  */
@@ -546,6 +577,7 @@ export async function changeAccountPassword(
     throw new AppError("Account not found.", 404);
   }
 
+  // Verify existing password before updating the stored hash
   const isMatch = await comparePassword(currentPassword, user.passwordHash);
   if (!isMatch) {
     throw new AppError("Current password is incorrect.", 401);

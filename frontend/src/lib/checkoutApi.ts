@@ -1,4 +1,12 @@
+/**
+ * Checkout API client module for computing live order totals, delivery radius
+ * eligibility, delivery fees, and prescription validation before payment.
+ */
 import { apiRequest } from "./api";
+
+// ---------------------------------------------------------------------------
+// Checkout Summary Types
+// ---------------------------------------------------------------------------
 
 export interface CheckoutSummaryItem {
   medicineId: string;
@@ -73,6 +81,10 @@ export interface CheckoutSummaryRequest {
   longitude?: number;
   prescriptionId?: string;
 }
+
+// ---------------------------------------------------------------------------
+// Checkout Summary Endpoint
+// ---------------------------------------------------------------------------
 
 /**
  * Frontend API / client helper: get checkout summary. Used in: page.tsx.

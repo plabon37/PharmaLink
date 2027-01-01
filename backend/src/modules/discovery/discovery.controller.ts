@@ -1,3 +1,7 @@
+/**
+ * Public pharmacy discovery HTTP controllers for locating nearby stores,
+ * reading storefront metadata, and browsing pharmacy medicine catalogs.
+ */
 import { NextFunction, Request, Response } from "express";
 import { sendSuccess } from "../../utils/apiResponse";
 import {
@@ -20,6 +24,7 @@ export async function getNearbyPharmaciesController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Parse customer coordinates from query string and return pharmacies within radius.
     const query = nearbyPharmaciesQuerySchema.parse(req.query);
     const result = await findNearbyPharmacies(query.lat, query.lng);
     sendSuccess(res, result, "Nearby pharmacies fetched successfully.");
@@ -37,6 +42,7 @@ export async function getPublicPharmacyDetailsController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Parse optional coordinates to include distance and delivery fee estimates.
     const query = storeDetailQuerySchema.parse(req.query);
     const pharmacy = await getPublicPharmacyDetails(
       String(req.params.id),
@@ -57,6 +63,7 @@ export async function getPublicPharmacyMedicinesController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Parse search/pagination query params and return non-expired store medicines.
     const query = storeMedicinesQuerySchema.parse(req.query);
     const result = await getPublicPharmacyMedicines(
       String(req.params.id),

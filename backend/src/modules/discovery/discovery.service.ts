@@ -1,3 +1,7 @@
+/**
+ * Discovery domain service for geolocation-based pharmacy lookup, storefront detail formatting,
+ * and searchable public medicine catalog queries.
+ */
 import mongoose from "mongoose";
 import { AppError } from "../../utils/AppError";
 import { MedicineModel } from "../medicines/medicine.model";
@@ -13,6 +17,7 @@ import { computePharmacyOperationalStatus } from "../pharmacies/pharmacyStatus";
  * Backend service: find nearby pharmacies. Used in: discovery.controller.ts.
  */
 export async function findNearbyPharmacies(lat: number, lng: number) {
+  // Fetch all approved, unsuspended pharmacies that have stored map coordinates.
   const pharmacies = await PharmacyModel.find({
     approvalStatus: "approved",
     isSuspended: false,
@@ -22,6 +27,7 @@ export async function findNearbyPharmacies(lat: number, lng: number) {
 
   const now = new Date();
 
+  // Filter pharmacies within MAX_DELIVERY_RADIUS_KM, compute delivery fees & status, and sort nearest first.
   const nearby = pharmacies
     .map((pharmacy) => {
       const coords = pharmacy.location?.coordinates;
@@ -108,6 +114,7 @@ export async function getPublicPharmacyDetails(
     isManuallyClosed: pharmacy.isManuallyClosed,
   });
 
+  // Compute distance and estimated delivery fee if the shopper shared coordinates.
   let distanceKm: number | null = null;
   let deliveryCharge: number | null = null;
   let withinServiceRadius = true;
@@ -132,6 +139,7 @@ export async function getPublicPharmacyDetails(
     deliveryCharge = calc.deliveryCharge;
   }
 
+  // Sort delivery slabs ascending by upper distance threshold for display.
   const sortedSlabs = [...pharmacy.deliverySlabs].sort(
     (a, b) => a.upperDistanceKm - b.upperDistanceKm
   );
@@ -166,6 +174,7 @@ export async function getPublicPharmacyMedicines(
     throw new AppError("Invalid pharmacy ID.", 400);
   }
 
+  // Confirm the pharmacy exists and is publicly active before querying its inventory.
   const pharmacy = await PharmacyModel.findOne({
     _id: pharmacyId,
     approvalStatus: "approved",
@@ -188,6 +197,7 @@ export async function getPublicPharmacyMedicines(
     expiryDate: { $gt: now },
   };
 
+  // Apply case-insensitive regex search across brand name and generic name when provided.
   if (query.search) {
     const escaped = query.search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     filter.$or = [
@@ -196,6 +206,7 @@ export async function getPublicPharmacyMedicines(
     ];
   }
 
+  // Fetch paginated medicine list and total count in parallel.
   const [docs, total] = await Promise.all([
     MedicineModel.find(filter)
       .sort({ stockQty: -1, name: 1 })

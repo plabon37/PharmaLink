@@ -1,3 +1,7 @@
+/**
+ * Diagnostic card component that polls `/health` on mount and allows manual
+ * refreshes to display live backend API and MongoDB connection status.
+ */
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
@@ -22,11 +26,13 @@ export function HealthStatusCard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Fetch health payload from the backend API
   const fetchHealth = useCallback(async (): Promise<HealthData> => {
     const response = await apiRequest<HealthData>("/health");
     return response.data;
   }, []);
 
+  // Triggered by the Refresh button or ErrorBanner retry action
   const handleRefresh = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -47,6 +53,7 @@ export function HealthStatusCard() {
     }
   }, [fetchHealth]);
 
+  // Initial health check on mount with unmount guard to avoid stale state updates
   useEffect(() => {
     let active = true;
 
@@ -78,6 +85,7 @@ export function HealthStatusCard() {
     };
   }, [fetchHealth]);
 
+  // Loading, error, and empty guard states
   if (loading) {
     return <SkeletonCard />;
   }
@@ -100,6 +108,7 @@ export function HealthStatusCard() {
 
   return (
     <div className="w-full rounded-2xl border border-slate-200/90 bg-white p-6 shadow-md shadow-slate-200/50">
+      {/* Header with service name and manual refresh button */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">

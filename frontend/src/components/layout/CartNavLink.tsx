@@ -1,3 +1,6 @@
+/**
+ * Navbar cart link and custom window event broadcaster for syncing live item counts.
+ */
 "use client";
 
 import React, { useEffect, useState } from "react";
@@ -6,6 +9,9 @@ import { getCart } from "@/lib/cartApi";
 
 export const CART_UPDATED_EVENT = "pharmalink:cart-updated";
 
+/**
+ * Dispatches a custom DOM event to update all mounted CartNavLink badges.
+ */
 export function notifyCartUpdated(totalItems?: number) {
   if (typeof window === "undefined") return;
   window.dispatchEvent(
@@ -20,6 +26,7 @@ export function notifyCartUpdated(totalItems?: number) {
 export function CartNavLink() {
   const [totalItems, setTotalItems] = useState(0);
 
+  // Load initial cart count and subscribe to cross-component cart update events
   useEffect(() => {
     let active = true;
 
@@ -39,6 +46,7 @@ export function CartNavLink() {
 
     const handleCartUpdated = (event: Event) => {
       const custom = event as CustomEvent<{ totalItems?: number }>;
+      // Use pushed totalItems directly when provided, otherwise re-fetch from API
       if (typeof custom.detail?.totalItems === "number") {
         setTotalItems(custom.detail.totalItems);
       } else {

@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * Pharmacy Inventory Alerts Page
+ * Displays low-stock, expiring-soon, and expired medicines, allows configuring
+ * alert thresholds, and provides quick restock / edit actions.
+ */
+
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -31,18 +37,21 @@ type AlertTab = "low_stock" | "expiring_soon" | "expired";
  * Next.js page component: pharmacy alerts page.
  */
 export default function PharmacyAlertsPage() {
+  // Core pharmacy profile, alert payload, and tab navigation state
   const router = useRouter();
   const [pharmacy, setPharmacy] = useState<PharmacyProfile | null>(null);
   const [alerts, setAlerts] = useState<InventoryAlertsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<AlertTab>("low_stock");
 
+  // Configurable alert threshold form state and status banners
   const [lowStockThreshold, setLowStockThreshold] = useState("10");
   const [expiryAlertDays, setExpiryAlertDays] = useState("30");
   const [savingSettings, setSavingSettings] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
+  // Re-fetch inventory alerts and sync threshold inputs with backend values
   const refreshAlerts = useCallback(async () => {
     const res = await getMyInventoryAlerts();
     setAlerts(res.data);
@@ -50,6 +59,7 @@ export default function PharmacyAlertsPage() {
     setExpiryAlertDays(String(res.data.expiryAlertDays));
   }, []);
 
+  // Load pharmacy profile and initial inventory alerts on mount; redirect if unauthenticated
   useEffect(() => {
     let active = true;
 
@@ -74,6 +84,7 @@ export default function PharmacyAlertsPage() {
     };
   }, [router]);
 
+  // Validate and persist updated low-stock and expiry alert thresholds
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -109,6 +120,7 @@ export default function PharmacyAlertsPage() {
     }
   };
 
+  // Increment a low-stock medicine's stock quantity directly from the alerts table
   const handleQuickRestock = async (med: MedicineItem, addQty: number) => {
     setErrorMessage(null);
     setSuccessMessage(null);
@@ -127,11 +139,13 @@ export default function PharmacyAlertsPage() {
     }
   };
 
+  // Sign out and redirect to pharmacy login
   const handleLogout = async () => {
     await logoutUser();
     router.replace("/pharmacy/login");
   };
 
+  // Loading gate while profile and alert data are being fetched
   if (loading || !pharmacy || !alerts) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-transparent">
@@ -140,6 +154,7 @@ export default function PharmacyAlertsPage() {
     );
   }
 
+  // Select the medicine list corresponding to the currently active alert tab
   const currentItems =
     activeTab === "low_stock"
       ? alerts.lowStockMedicines
@@ -150,6 +165,7 @@ export default function PharmacyAlertsPage() {
   return (
     <PharmacyLayout>
       <div className="space-y-6">
+        {/* Page Header & Medicines Link */}
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
@@ -194,6 +210,7 @@ export default function PharmacyAlertsPage() {
           </Button>
         </form>
 
+        {/* Action Error / Success Feedback */}
         {errorMessage && (
           <ErrorBanner title="Error" message={errorMessage} />
         )}
@@ -203,7 +220,7 @@ export default function PharmacyAlertsPage() {
           </div>
         )}
 
-        {/* Alert Tabs */}
+        {/* Alert Category Tabs (Low Stock / Expiring Soon / Expired) */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <button
             type="button"

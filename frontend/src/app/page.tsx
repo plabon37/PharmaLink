@@ -1,5 +1,7 @@
 "use client";
 
+// Public customer home page: loads dynamic storefront content, lets customers discover
+// approved pharmacies within 5 km via GPS/manual search/map pin, and showcases marketplace info.
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -21,6 +23,7 @@ import {
   searchManualLocations,
 } from "@/lib/discoveryApi";
 
+// Dynamically load Leaflet map picker client-side only to avoid SSR window references
 const MapPinPicker = dynamic(
   () =>
     import("@/components/pharmacy/MapPinPicker").then(
@@ -36,6 +39,7 @@ const MapPinPicker = dynamic(
   }
 );
 
+// Fallback storefront copy used before/if public content API responds
 const DEFAULT_CONTENT: PublicWebsiteContent = {
   siteName: "PharmaLink",
   logoUrl: "",
@@ -54,6 +58,7 @@ const DEFAULT_CONTENT: PublicWebsiteContent = {
     "Multi-pharmacy medicine ordering marketplace connecting customers with approved local pharmacies within 5 km.",
 };
 
+// Static 3-step onboarding/ordering overview cards
 const HOW_IT_WORKS_STEPS = [
   {
     step: "01",
@@ -101,6 +106,7 @@ export default function CustomerHomePage() {
   const [locationError, setLocationError] = useState<string | null>(null);
   const customerUserIdRef = useRef<string | null>(null);
 
+  // Persist selected coordinates to localStorage and query pharmacies within 5 km
   const fetchNearby = useCallback(
     async (
       lat: number,
@@ -147,6 +153,7 @@ export default function CustomerHomePage() {
     []
   );
 
+  // On mount, fetch CMS storefront content and restore saved location only for signed-in customers
   useEffect(() => {
     let active = true;
     getPublicWebsiteContent()
@@ -175,6 +182,7 @@ export default function CustomerHomePage() {
             lng?: number;
             label?: string;
           };
+          // Discard cached location if it belongs to a different user
           if (saved.userId && saved.userId !== user.id) {
             localStorage.removeItem("pharmalink_customer_location");
             return;
@@ -205,6 +213,7 @@ export default function CustomerHomePage() {
     };
   }, [fetchNearby]);
 
+  // Request browser geolocation on explicit user click and search nearby pharmacies
   const handleUseBrowserLocation = () => {
     if (!navigator.geolocation) {
       setLocationError(
@@ -233,6 +242,7 @@ export default function CustomerHomePage() {
     );
   };
 
+  // Geocode manually typed area query via Nominatim search
   const handleManualSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!manualQuery.trim()) return;

@@ -1,3 +1,4 @@
+// Mongoose User model supporting super_admin, pharmacy_owner, and customer accounts with role-scoped uniqueness indexes.
 import mongoose, { Document, Model, Schema } from "mongoose";
 
 export type UserRole = "super_admin" | "pharmacy_owner" | "customer";
@@ -15,6 +16,7 @@ export interface IUser extends Document {
   updatedAt: Date;
 }
 
+// Core user schema shared across all PharmaLink account roles
 const userSchema = new Schema<IUser>(
   {
     role: {
@@ -39,6 +41,7 @@ const userSchema = new Schema<IUser>(
       type: String,
       trim: true,
     },
+    // Excluded from default queries; explicitly select("+passwordHash") during authentication
     passwordHash: {
       type: String,
       required: true,

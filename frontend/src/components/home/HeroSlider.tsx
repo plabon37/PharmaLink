@@ -1,3 +1,8 @@
+/**
+ * Full-bleed homepage hero carousel supporting CMS-configured slides, legacy
+ * image lists, single fallback images, or default branded gradient slides,
+ * with auto-advance, pause-on-hover, arrow controls, and dot indicators.
+ */
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
@@ -23,6 +28,7 @@ interface ResolvedSlide {
   gradient?: string;
 }
 
+// Default slides rendered when the CMS has no uploaded hero imagery
 const DEFAULT_GRADIENT_SLIDES: ResolvedSlide[] = [
   {
     imageUrl: "",
@@ -63,6 +69,7 @@ export function HeroSlider({
   intervalMs = 4000,
   siteName = "PharmaLink",
 }: HeroSliderProps) {
+  // Resolve slide list priority: structured CMS slides -> legacy URL array -> single fallback image -> gradient defaults
   const resolvedSlides = useMemo<ResolvedSlide[]>(() => {
     const validSlides = (slides ?? []).filter((s) => s.imageUrl?.trim());
     if (validSlides.length > 0) {
@@ -118,10 +125,12 @@ export function HeroSlider({
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
 
+  // Clamp autoplay interval between 2.5s and 15s
   const safeInterval = Math.min(Math.max(intervalMs || 4000, 2500), 15000);
   const effectiveIndex = totalSlides > 0 ? activeIndex % totalSlides : 0;
   const currentSlide = resolvedSlides[effectiveIndex] ?? resolvedSlides[0];
 
+  // Auto-advance slides when multiple slides exist and pointer is not hovering
   useEffect(() => {
     if (totalSlides <= 1 || isPaused) return;
     const timer = window.setInterval(() => {

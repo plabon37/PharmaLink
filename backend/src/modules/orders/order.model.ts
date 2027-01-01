@@ -1,10 +1,16 @@
+/**
+ * Mongoose model and embedded snapshot schemas for customer medicine orders.
+ * Captures immutable point-in-time snapshots of items, delivery address, and prescriptions.
+ */
 import mongoose, { Document, Model, Schema } from "mongoose";
 
+// Order lifecycle and payment domain types
 export type OrderStatus = "pending" | "confirmed" | "delivered" | "cancelled";
 export type PaymentMethod = "sslcommerz_demo" | "cod";
 export type PaymentChannel = "bkash" | "nagad" | "card";
 export type PaymentStatus = "paid" | "paid_demo" | "pending" | "collected" | "failed";
 
+// Snapshot of a single ordered medicine line item at purchase time
 export interface IOrderItemSnapshot {
   medicineId: mongoose.Types.ObjectId;
   name: string;
@@ -17,6 +23,7 @@ export interface IOrderItemSnapshot {
   lineTotal: number;
 }
 
+// Snapshot of the customer's delivery address so later address edits do not alter past orders
 export interface IOrderAddressSnapshot {
   fullName: string;
   mobile: string;
@@ -28,6 +35,7 @@ export interface IOrderAddressSnapshot {
   deliveryInstructions?: string;
 }
 
+// Snapshot of the verified prescription attached to an order requiring Rx medicines
 export interface IOrderPrescriptionSnapshot {
   prescriptionId: mongoose.Types.ObjectId;
   imageUrl: string;
@@ -35,6 +43,7 @@ export interface IOrderPrescriptionSnapshot {
   detectedDoctorName?: string;
 }
 
+// Root Order document interface
 export interface IOrder extends Document {
   _id: mongoose.Types.ObjectId;
   orderNumber: string;
@@ -64,6 +73,7 @@ export interface IOrder extends Document {
   updatedAt: Date;
 }
 
+// Embedded sub-schemas (without own _id) for immutable order snapshots
 const orderItemSchema = new Schema<IOrderItemSnapshot>(
   {
     medicineId: {
@@ -111,6 +121,7 @@ const orderPrescriptionSchema = new Schema<IOrderPrescriptionSnapshot>(
   { _id: false }
 );
 
+// Main order schema with unique orderNumber/transactionId and stock lifecycle flags
 const orderSchema = new Schema<IOrder>(
   {
     orderNumber: {
@@ -171,6 +182,7 @@ const orderSchema = new Schema<IOrder>(
     distanceKm: { type: Number, required: true },
     deliveryCharge: { type: Number, required: true },
     grandTotal: { type: Number, required: true },
+    // Tracks stock reservation & single-use cancellation restoration
     stockDeducted: { type: Boolean, default: true },
     stockRestored: { type: Boolean, default: false },
     cancelledBy: { type: String, enum: ["customer", "pharmacy"] },
@@ -183,6 +195,7 @@ const orderSchema = new Schema<IOrder>(
   }
 );
 
+// Query indexes for pharmacy order queue and customer order history (newest first)
 orderSchema.index({ pharmacyId: 1, createdAt: -1 });
 orderSchema.index({ customerId: 1, createdAt: -1 });
 

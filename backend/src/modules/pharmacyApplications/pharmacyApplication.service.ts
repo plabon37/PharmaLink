@@ -1,3 +1,5 @@
+// Business logic for pharmacy onboarding: resolving registration subscription terms,
+// creating owner accounts and applications, verifying credentials for status checks, and resubmitting.
 import { AppError } from "../../utils/AppError";
 import { comparePassword, hashPassword } from "../../utils/password";
 import { notifySuperAdmins } from "../notifications/notification.service";
@@ -10,6 +12,8 @@ import {
   SubmitPharmacyApplicationInput,
 } from "./pharmacyApplication.validation";
 
+// Normalizes the chosen registration plan (free trial vs paid plan + 1 bonus month)
+// and validates that paid plans include payment channel, account, and transaction ID.
 async function resolveRegistrationSubscription(input: {
   subscriptionPlan: "free_trial" | "1_month" | "6_months" | "1_year";
   paymentChannel?: "bkash" | "nagad" | "card" | "free_trial";
@@ -29,6 +33,7 @@ async function resolveRegistrationSubscription(input: {
     };
   }
 
+  // Enforce complete payment metadata for any non-trial subscription plan.
   if (
     !input.paymentChannel ||
     input.paymentChannel === "free_trial" ||
@@ -41,6 +46,7 @@ async function resolveRegistrationSubscription(input: {
     );
   }
 
+  // Look up authoritative plan pricing/duration from MongoDB and add the 30-day onboarding bonus.
   const plan = await getSubscriptionPlanByKey(input.subscriptionPlan);
   const planLabel =
     plan.key === "1_month"
@@ -69,6 +75,7 @@ export async function submitPharmacyApplication(
 ) {
   const normalizedEmail = input.email.toLowerCase();
 
+  // Prevent duplicate pharmacy owner registrations for the same email.
   const existingOwner = await UserModel.findOne({
     email: normalizedEmail,
     role: "pharmacy_owner",
@@ -92,6 +99,7 @@ export async function submitPharmacyApplication(
     paymentType,
   } = await resolveRegistrationSubscription(input);
 
+  // Create the owner user in "pending" state until Super Admin approves the application.
   const passwordHash = await hashPassword(input.password);
 
   const owner = await UserModel.create({
@@ -104,6 +112,7 @@ export async function submitPharmacyApplication(
   });
 
   try {
+    // Persist the application document linked to the newly created owner.
     const application = await PharmacyApplicationModel.create({
       ownerId: owner._id,
       pharmacyName: input.pharmacyName,
@@ -132,6 +141,7 @@ export async function submitPharmacyApplication(
       submittedAt: new Date(),
     });
 
+    // Record the initial subscription payment ledger entry for auditing and revenue tracking.
     const paidAt = application.subscriptionPaidAt || new Date();
     await SubscriptionPaymentModel.create({
       applicationId: application._id,
@@ -155,6 +165,7 @@ export async function submitPharmacyApplication(
       paidAt,
     });
 
+    // Fire-and-forget notification to Super Admins about the new registration.
     void notifySuperAdmins({
       type: "new_pharmacy_application",
       title: "New Pharmacy Application",
@@ -187,6 +198,7 @@ export async function submitPharmacyApplication(
       submittedAt: application.submittedAt.toISOString(),
     };
   } catch (error) {
+    // Roll back the created owner user if application or payment persistence fails.
     await UserModel.findByIdAndDelete(owner._id);
     throw error;
   }
@@ -205,6 +217,7 @@ export async function checkPharmacyApplicationStatus(
     role: "pharmacy_owner",
   }).select("+passwordHash");
 
+  // Use a generic 401 message for both missing user and wrong password to avoid account enumeration.
   if (!owner) {
     throw new AppError("Invalid email or password.", 401);
   }
@@ -249,6 +262,7 @@ export async function resubmitPharmacyApplication(
   applicationId: string,
   input: ResubmitPharmacyApplicationInput
 ) {
+  // Verify the applicant's email and password before allowing modifications.
   const normalizedEmail = input.email.toLowerCase();
   const owner = await UserModel.findOne({
     email: normalizedEmail,
@@ -264,6 +278,7 @@ export async function resubmitPharmacyApplication(
     throw new AppError("Invalid email or password.", 401);
   }
 
+  // Ensure the application exists and belongs to the authenticated owner.
   const application = await PharmacyApplicationModel.findById(applicationId);
   if (!application || application.ownerId.toString() !== owner._id.toString()) {
     throw new AppError("Pharmacy application not found.", 404);
@@ -278,11 +293,13 @@ export async function resubmitPharmacyApplication(
 
   const sub = await resolveRegistrationSubscription(input);
 
+  // Sync updated owner profile fields and reset account status back to pending review.
   owner.name = input.ownerName;
   owner.mobile = input.phone;
   owner.accountStatus = "pending";
   await owner.save();
 
+  // Overwrite application fields, clear prior rejection reason, and store new subscription details.
   const paidAt = new Date();
   application.pharmacyName = input.pharmacyName;
   application.ownerName = input.ownerName;
@@ -308,6 +325,7 @@ export async function resubmitPharmacyApplication(
   application.submittedAt = paidAt;
   await application.save();
 
+  // Log a new SubscriptionPayment record for the resubmitted application.
   await SubscriptionPaymentModel.create({
     applicationId: application._id,
     ownerId: owner._id,
@@ -330,6 +348,7 @@ export async function resubmitPharmacyApplication(
     paidAt,
   });
 
+  // Notify Super Admins asynchronously that a rejected application has been resubmitted.
   void notifySuperAdmins({
     type: "new_pharmacy_application",
     title: "Pharmacy Application Resubmitted",

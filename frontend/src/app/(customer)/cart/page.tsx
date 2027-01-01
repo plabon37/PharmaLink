@@ -1,5 +1,7 @@
 "use client";
 
+// Customer cart page: displays items for the active pharmacy, supports optimistic quantity edits,
+// item removal/clearing, and gates checkout behind customer authentication.
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -28,6 +30,7 @@ export default function CartPage() {
   const [cart, setCart] = useState<CartState | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyMedId, setBusyMedId] = useState<string | null>(null);
+  // Temporary raw input strings keyed by medicineId while user types into quantity box
   const [draftQuantities, setDraftQuantities] = useState<Record<string, string>>(
     {}
   );
@@ -39,6 +42,7 @@ export default function CartPage() {
     setCart(res.data.cart);
   }, []);
 
+  // Fetch initial cart state on mount
   useEffect(() => {
     let active = true;
     getCart()
@@ -61,6 +65,7 @@ export default function CartPage() {
     };
   }, []);
 
+  // Optimistically update item quantity and subtotal, rolling back if server update fails
   const handleQuantityChange = async (medicineId: string, nextQty: number) => {
     const previousCart = cart;
     setErrorMessage(null);
@@ -107,6 +112,7 @@ export default function CartPage() {
     }
   };
 
+  // Validate typed quantity on blur or Enter and clamp to available stock
   const commitDraftQuantity = (
     item: CartState["items"][number],
     rawValue?: string
@@ -142,6 +148,7 @@ export default function CartPage() {
     }
   };
 
+  // Remove a single medicine line from cart
   const handleRemove = async (medicineId: string) => {
     setBusyMedId(medicineId);
     setErrorMessage(null);
@@ -157,6 +164,7 @@ export default function CartPage() {
     }
   };
 
+  // Empty the entire cart
   const handleClear = async () => {
     setErrorMessage(null);
     try {
@@ -167,6 +175,7 @@ export default function CartPage() {
     }
   };
 
+  // Verify customer role before entering checkout; redirect guests to login
   const handleProceedToCheckout = async () => {
     setCheckingOut(true);
     setErrorMessage(null);
@@ -197,6 +206,7 @@ export default function CartPage() {
   return (
     <BaseLayout>
       <div className="mx-auto w-full max-w-[1440px] space-y-6 px-4 py-8 sm:px-6 lg:px-10">
+        {/* Page header and clear-cart button */}
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">
@@ -215,6 +225,7 @@ export default function CartPage() {
 
         {errorMessage && <ErrorBanner title="Cart Error" message={errorMessage} />}
 
+        {/* Empty cart state vs active pharmacy items + summary */}
         {!cart || cart.items.length === 0 || !cart.pharmacy ? (
           <div className="space-y-4">
             <EmptyState
@@ -231,6 +242,7 @@ export default function CartPage() {
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
             {/* Cart Items */}
             <div className="space-y-4 lg:col-span-8">
+              {/* Active pharmacy header card */}
               <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
                 <div className="flex items-center gap-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -255,6 +267,7 @@ export default function CartPage() {
                 </Link>
               </div>
 
+              {/* Line items list with quantity stepper/input and remove control */}
               <div className="divide-y divide-slate-100 rounded-2xl border border-slate-200 bg-white shadow-xs">
                 {cart.items.map((item) => {
                   const isBusy = busyMedId === item.medicineId;

@@ -1,3 +1,4 @@
+// Custom operational error class carrying an HTTP status code and optional field-level validation errors.
 export class AppError extends Error {
   public readonly statusCode: number;
   public readonly isOperational: boolean;
@@ -13,6 +14,8 @@ export class AppError extends Error {
     this.statusCode = statusCode;
     this.isOperational = isOperational;
     this.errors = errors;
+
+    // Restore prototype chain for instanceof checks when transpiling Error subclasses
     Object.setPrototypeOf(this, new.target.prototype);
     Error.captureStackTrace(this, this.constructor);
   }

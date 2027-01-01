@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * Pharmacy Medicines Page
+ * Full CRUD inventory table with debounced search, pagination, quick price/stock
+ * adjustments, Cloudinary image upload, and URL-targeted medicine editing.
+ */
+
 import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -30,6 +36,7 @@ import { PharmacyProfile, getMyPharmacy } from "@/lib/pharmacyApi";
  * Next.js page component: pharmacy medicines page.
  */
 function PharmacyMedicinesContent() {
+  // Router, URL deep-link target (?medicineId=...), and authenticated pharmacy state
   const router = useRouter();
   const searchParams = useSearchParams();
   const targetMedicineId = searchParams.get("medicineId");
@@ -37,6 +44,7 @@ function PharmacyMedicinesContent() {
   const [pharmacy, setPharmacy] = useState<PharmacyProfile | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
 
+  // Inventory list, search/pagination, and feedback banner state
   const [medicines, setMedicines] = useState<MedicineItem[]>([]);
   const [listLoading, setListLoading] = useState(false);
   const [search, setSearch] = useState("");
@@ -67,6 +75,7 @@ function PharmacyMedicinesContent() {
   const [deleteTarget, setDeleteTarget] = useState<MedicineItem | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  // Debounce search input (300 ms) and reset to page 1 when search text changes
   useEffect(() => {
     const t = window.setTimeout(() => {
       setDebouncedSearch(search);
@@ -75,6 +84,7 @@ function PharmacyMedicinesContent() {
     return () => window.clearTimeout(t);
   }, [search]);
 
+  // Verify pharmacy authentication on mount; redirect to login on failure
   useEffect(() => {
     let active = true;
     getMyPharmacy()
@@ -95,6 +105,7 @@ function PharmacyMedicinesContent() {
     };
   }, [router]);
 
+  // Imperative helper to refresh the paginated medicine list after mutations
   const reloadMedicines = useCallback(
     async (query: string, targetPage: number) => {
       setListLoading(true);
@@ -116,6 +127,7 @@ function PharmacyMedicinesContent() {
     []
   );
 
+  // Fetch medicines whenever auth, debounced search, or page changes; also auto-open deep-linked medicine
   useEffect(() => {
     if (!pharmacy) return;
     let active = true;
@@ -160,6 +172,7 @@ function PharmacyMedicinesContent() {
     };
   }, [pharmacy, debouncedSearch, page, targetMedicineId]);
 
+  // Reset modal form fields for adding a new medicine
   const openAddModal = () => {
     setEditingMed(null);
     setName("");
@@ -176,6 +189,7 @@ function PharmacyMedicinesContent() {
     setModalOpen(true);
   };
 
+  // Populate modal form fields from an existing medicine for editing
   const openEditModal = (med: MedicineItem) => {
     setEditingMed(med);
     setName(med.name);
@@ -192,6 +206,7 @@ function PharmacyMedicinesContent() {
     setModalOpen(true);
   };
 
+  // Upload selected medicine image to Cloudinary and store the resulting URL/publicId
   const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -212,6 +227,7 @@ function PharmacyMedicinesContent() {
     }
   };
 
+  // Validate form inputs and create or update the medicine record
   const handleModalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setModalError(null);
@@ -276,6 +292,7 @@ function PharmacyMedicinesContent() {
     }
   };
 
+  // Adjust stock quantity inline via +/- buttons (clamped to >= 0)
   const handleQuickStockAdjust = async (med: MedicineItem, delta: number) => {
     const nextStock = Math.max(0, med.stockQty + delta);
     setErrorMessage(null);
@@ -289,6 +306,7 @@ function PharmacyMedicinesContent() {
     }
   };
 
+  // Inline quick-price update via browser prompt
   const handleQuickPricePrompt = async (med: MedicineItem) => {
     const raw = window.prompt(
       `Enter new price (৳) for ${med.name}:`,
@@ -312,6 +330,7 @@ function PharmacyMedicinesContent() {
     }
   };
 
+  // Soft-delete medicine from customer catalogue while preserving historical order snapshots
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
@@ -333,11 +352,13 @@ function PharmacyMedicinesContent() {
     }
   };
 
+  // Sign out and redirect to pharmacy login
   const handleLogout = async () => {
     await logoutUser();
     router.replace("/pharmacy/login");
   };
 
+  // Loading gate while verifying pharmacy session
   if (authLoading || !pharmacy) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-transparent">
@@ -349,6 +370,7 @@ function PharmacyMedicinesContent() {
   return (
     <PharmacyLayout>
       <div className="space-y-6">
+        {/* Page Header & Add Medicine Trigger */}
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
@@ -364,6 +386,7 @@ function PharmacyMedicinesContent() {
           </Button>
         </div>
 
+        {/* Search Input & Dashboard Back Link */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="w-full sm:max-w-md">
             <Input
@@ -379,6 +402,7 @@ function PharmacyMedicinesContent() {
           </Link>
         </div>
 
+        {/* Error & Success Feedback Banners */}
         {errorMessage && (
           <ErrorBanner
             title="Error"
@@ -392,6 +416,7 @@ function PharmacyMedicinesContent() {
           </div>
         )}
 
+        {/* Inventory Table (Skeleton / Empty / Paginated Results) */}
         {listLoading ? (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <SkeletonCard />
@@ -556,6 +581,7 @@ function PharmacyMedicinesContent() {
               </div>
             </div>
 
+            {/* Pagination Controls */}
             {totalPages > 1 && (
               <div className="flex items-center justify-center gap-3 pt-2">
                 <Button

@@ -1,3 +1,6 @@
+/**
+ * Business logic for pharmacy medicine catalogue CRUD, image uploads, and inventory alerts.
+ */
 import mongoose from "mongoose";
 import { AppError } from "../../utils/AppError";
 import { uploadBufferToCloudinary } from "../../utils/cloudinary";
@@ -11,6 +14,7 @@ function formatMedicine(
   med: IMedicine,
   lowStockThreshold: number
 ) {
+  // Derive live availability flags relative to current time and pharmacy threshold
   const now = new Date();
   const isExpired = med.expiryDate.getTime() <= now.getTime();
   const isOutOfStock = med.stockQty <= 0;
@@ -45,6 +49,7 @@ function formatMedicine(
  * Backend service: get owned active pharmacy.
  */
 async function getOwnedActivePharmacy(ownerId: string) {
+  // Resolve the owner's pharmacy and block catalogue mutations if suspended
   const pharmacy = await PharmacyModel.findOne({ ownerId });
   if (!pharmacy) {
     throw new AppError("Pharmacy store record not found.", 404);
@@ -62,6 +67,7 @@ async function getOwnedActivePharmacy(ownerId: string) {
  * Backend service: upload medicine image. Used in: medicine.controller.ts, medicine.routes.ts, page.tsx, medicineApi.ts.
  */
 export async function uploadMedicineImage(buffer: Buffer) {
+  // Upload image bytes to Cloudinary under the medicines folder
   const uploaded = await uploadBufferToCloudinary(buffer, {
     folder: "pharmalink/medicines",
     resourceType: "image",
@@ -88,6 +94,7 @@ export async function listPharmacyMedicines(
     isDeleted: false,
   };
 
+  // Apply case-insensitive regex filter across brand name, generic name, and manufacturer
   if (search) {
     const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     filter.$or = [
@@ -97,6 +104,7 @@ export async function listPharmacyMedicines(
     ];
   }
 
+  // Run paginated query and total document count in parallel
   const [items, total] = await Promise.all([
     MedicineModel.find(filter)
       .sort({ createdAt: -1 })
@@ -137,6 +145,7 @@ export async function createPharmacyMedicine(
 ) {
   const pharmacy = await getOwnedActivePharmacy(ownerId);
 
+  // Create medicine document scoped to the verified pharmacy
   const med = await MedicineModel.create({
     pharmacyId: pharmacy._id,
     name: input.name,
@@ -180,6 +189,7 @@ export async function updatePharmacyMedicine(
 
   const pharmacy = await getOwnedActivePharmacy(ownerId);
 
+  // Ensure the medicine exists, is not soft-deleted, and belongs to this pharmacy
   const med = await MedicineModel.findOne({
     _id: medicineId,
     pharmacyId: pharmacy._id,
@@ -190,6 +200,7 @@ export async function updatePharmacyMedicine(
     throw new AppError("Medicine not found.", 404);
   }
 
+  // Apply only the fields explicitly supplied in the partial update payload
   if (input.name !== undefined) med.name = input.name;
   if (input.genericName !== undefined) med.genericName = input.genericName;
   if (input.strength !== undefined) med.strength = input.strength;
@@ -251,6 +262,7 @@ export async function getPharmacyInventoryAlerts(ownerId: string) {
     now.getTime() + alertDays * 24 * 60 * 60 * 1000
   );
 
+  // Query low-stock (non-expired), expiring-soon, and already-expired medicines concurrently
   const [lowStockDocs, expiringSoonDocs, expiredDocs] = await Promise.all([
     MedicineModel.find({
       pharmacyId: pharmacy._id,

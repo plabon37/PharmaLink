@@ -1,9 +1,13 @@
+// Mongoose model for pharmacy onboarding applications, storing store details,
+// uploaded verification documents, Super Admin review state, and initial subscription info.
 import mongoose, { Document, Model, Schema } from "mongoose";
 
+// Domain union types for review workflow and initial subscription billing.
 export type ApplicationStatus = "pending" | "approved" | "rejected";
 export type SubscriptionPlanKey = "free_trial" | "1_month" | "6_months" | "1_year";
 export type SubscriptionPaymentChannel = "bkash" | "nagad" | "card" | "free_trial";
 
+// TypeScript representation of a PharmacyApplication MongoDB document.
 export interface IPharmacyApplication extends Document {
   _id: mongoose.Types.ObjectId;
   ownerId: mongoose.Types.ObjectId;
@@ -40,12 +44,14 @@ export interface IPharmacyApplication extends Document {
 
 const pharmacyApplicationSchema = new Schema<IPharmacyApplication>(
   {
+    // Reference to the pending User document created for the pharmacy owner.
     ownerId: {
       type: Schema.Types.ObjectId,
       ref: "User",
       required: true,
       index: true,
     },
+    // Store & owner identity and location metadata.
     pharmacyName: {
       type: String,
       required: true,
@@ -82,6 +88,7 @@ const pharmacyApplicationSchema = new Schema<IPharmacyApplication>(
     longitude: {
       type: Number,
     },
+    // Regulatory licence & branding assets stored in Cloudinary.
     licenceNumber: {
       type: String,
       required: true,
@@ -113,6 +120,7 @@ const pharmacyApplicationSchema = new Schema<IPharmacyApplication>(
       required: true,
       trim: true,
     },
+    // Super Admin review status and optional rejection feedback.
     status: {
       type: String,
       enum: ["pending", "approved", "rejected"],
@@ -122,6 +130,7 @@ const pharmacyApplicationSchema = new Schema<IPharmacyApplication>(
       type: String,
       trim: true,
     },
+    // Snapshot of the subscription plan & payment submitted during registration.
     subscriptionPlan: {
       type: String,
       enum: ["free_trial", "1_month", "6_months", "1_year"],
@@ -156,6 +165,7 @@ const pharmacyApplicationSchema = new Schema<IPharmacyApplication>(
     subscriptionPaidAt: {
       type: Date,
     },
+    // Submission and admin review audit timestamps.
     submittedAt: {
       type: Date,
       default: Date.now,
@@ -173,8 +183,10 @@ const pharmacyApplicationSchema = new Schema<IPharmacyApplication>(
   }
 );
 
+// Compound index to speed up Super Admin review queues sorted by newest first.
 pharmacyApplicationSchema.index({ status: 1, submittedAt: -1 });
 
+// Reuse existing compiled model during hot-reload to avoid OverwriteModelError.
 export const PharmacyApplicationModel: Model<IPharmacyApplication> =
   mongoose.models.PharmacyApplication ||
   mongoose.model<IPharmacyApplication>(

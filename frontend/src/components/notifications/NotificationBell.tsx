@@ -1,3 +1,8 @@
+/**
+ * Real-time notification bell button and portal dropdown.
+ * Loads initial notifications via REST, listens for live Socket.IO `notification:new`
+ * events, marks items read on click, and routes users to the relevant portal screen.
+ */
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
@@ -22,6 +27,7 @@ function resolveNotificationHref(
     ? encodeURIComponent(item.relatedEntityId)
     : "";
 
+  // Map notification type and current portal context to destination route
   switch (item.type) {
     case "new_order":
       return idParam
@@ -71,6 +77,7 @@ export function NotificationBell() {
     right: number;
   }>({ top: 64, right: 16 });
 
+  // Anchor the portal dropdown directly beneath the bell button
   const updateDropdownPosition = () => {
     if (!buttonRef.current || typeof window === "undefined") return;
     const rect = buttonRef.current.getBoundingClientRect();
@@ -80,6 +87,7 @@ export function NotificationBell() {
     });
   };
 
+  // Reposition dropdown on viewport scroll or resize while open
   useEffect(() => {
     if (!open) return;
     updateDropdownPosition();
@@ -92,6 +100,7 @@ export function NotificationBell() {
     };
   }, [open]);
 
+  // Fetch notification history and connect to real-time Socket.IO stream
   useEffect(() => {
     let active = true;
 
@@ -129,6 +138,7 @@ export function NotificationBell() {
     };
   }, []);
 
+  // Mark clicked notification as read (optimistically in UI) and navigate to its target
   const handleNotificationClick = async (item: NotificationItem) => {
     if (!item.isRead) {
       try {
@@ -188,6 +198,7 @@ export function NotificationBell() {
         )}
       </button>
 
+      {/* Portal-rendered notifications popover */}
       {open &&
         typeof document !== "undefined" &&
         createPortal(

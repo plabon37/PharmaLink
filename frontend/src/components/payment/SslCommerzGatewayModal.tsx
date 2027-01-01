@@ -1,3 +1,7 @@
+/**
+ * Interactive SSLCommerz demo payment gateway modal supporting bKash, Nagad,
+ * and Card payment tabs with channel-specific formatting and input validation.
+ */
 "use client";
 
 import React, { useState } from "react";
@@ -12,6 +16,13 @@ interface SslCommerzGatewayModalProps {
   onCancel: () => void;
 }
 
+// ---------------------------------------------------------------------------
+// Inline Payment Channel SVG Badges & Input Formatters
+// ---------------------------------------------------------------------------
+
+/**
+ * Branded bKash icon badge.
+ */
 function BkashLogo() {
   return (
     <svg
@@ -64,17 +75,26 @@ function CardLogo() {
   );
 }
 
+/**
+ * Formats a raw string into grouped 4-digit card blocks (max 16 digits).
+ */
 function formatCardNumberInput(raw: string): string {
   const digits = raw.replace(/\D/g, "").slice(0, 16);
   return digits.replace(/(\d{4})(?=\d)/g, "$1 ");
 }
 
+/**
+ * Formats a raw expiry string as `MM/YY`.
+ */
 function formatExpiryInput(raw: string): string {
   const digits = raw.replace(/\D/g, "").slice(0, 4);
   if (digits.length <= 2) return digits;
   return `${digits.slice(0, 2)}/${digits.slice(2)}`;
 }
 
+/**
+ * Modal simulating the SSLCommerz checkout gateway for bKash, Nagad, and card payments.
+ */
 export function SslCommerzGatewayModal({
   transactionId,
   amount,
@@ -95,6 +115,7 @@ export function SslCommerzGatewayModal({
     setValidationError(null);
   };
 
+  // Validate active channel fields and forward payment confirmation to parent checkout handler
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setValidationError(null);

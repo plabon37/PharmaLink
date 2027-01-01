@@ -1,5 +1,10 @@
+/**
+ * Geospatial distance and distance-slab delivery fee calculator for pharmacies.
+ * Enforces the platform's 5 km maximum delivery radius.
+ */
 import { IDeliverySlab } from "./pharmacy.model";
 
+// Maximum straight-line service radius (in kilometers) allowed for pharmacy deliveries
 export const MAX_DELIVERY_RADIUS_KM = 5;
 
 /**
@@ -15,6 +20,7 @@ export function calculateHaversineDistanceKm(
   const R = 6371; // Earth radius in km
   const dLat = toRad(lat2 - lat1);
   const dLng = toRad(lng2 - lng1);
+  // Haversine formula central angle components
   const a =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
     Math.cos(toRad(lat1)) *
@@ -22,6 +28,7 @@ export function calculateHaversineDistanceKm(
       Math.sin(dLng / 2) *
       Math.sin(dLng / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  // Round to two decimal places for consistent slab matching and display
   return Number((R * c).toFixed(2));
 }
 
@@ -37,6 +44,7 @@ export function calculateDeliveryForDistance(
   slabUpperKm: number | null;
   deliveryCharge: number | null;
 } {
+  // Reject negative distances or distances exceeding the 5 km delivery cap
   if (distanceKm < 0 || distanceKm > MAX_DELIVERY_RADIUS_KM) {
     return {
       serviceable: false,
@@ -46,6 +54,7 @@ export function calculateDeliveryForDistance(
     };
   }
 
+  // Sort slabs ascending so the first matching upper bound is the tightest bracket
   const sorted = [...slabs].sort(
     (a, b) => a.upperDistanceKm - b.upperDistanceKm
   );
@@ -56,6 +65,7 @@ export function calculateDeliveryForDistance(
       ? sorted.find((s) => s.upperDistanceKm === 1)
       : sorted.find((s) => distanceKm <= s.upperDistanceKm);
 
+  // Fail safely if the pharmacy has an incomplete slab configuration
   if (!matched) {
     return {
       serviceable: false,

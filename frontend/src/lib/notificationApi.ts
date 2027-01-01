@@ -1,4 +1,12 @@
+/**
+ * Notification API client module for fetching user notifications and
+ * marking individual or all notifications as read.
+ */
 import { apiRequest } from "./api";
+
+// ---------------------------------------------------------------------------
+// Notification Types
+// ---------------------------------------------------------------------------
 
 export interface NotificationItem {
   id: string;
@@ -10,6 +18,10 @@ export interface NotificationItem {
   readAt: string | null;
   createdAt: string;
 }
+
+// ---------------------------------------------------------------------------
+// Notification Endpoints
+// ---------------------------------------------------------------------------
 
 /**
  * Frontend API / client helper: list my notifications. Used in: notification.routes.ts, notification.service.ts, NotificationBell.tsx.

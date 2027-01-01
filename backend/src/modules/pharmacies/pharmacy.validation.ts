@@ -1,7 +1,12 @@
+/**
+ * Zod request validation schemas for pharmacy profile, location, schedule, delivery slabs, and inventory settings.
+ */
 import { z } from "zod";
 
+// 24-hour HH:mm time format validator
 const timeRegex = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
+// Allowed weekly off-day values (empty string indicates open 7 days a week)
 export const WEEKDAYS = [
   "",
   "Sunday",
@@ -13,6 +18,7 @@ export const WEEKDAYS = [
   "Saturday",
 ] as const;
 
+// Store profile update payload
 export const updateProfileSchema = z.object({
   name: z
     .string()
@@ -42,6 +48,7 @@ export const updateProfileSchema = z.object({
     .default(""),
 });
 
+// Geographic coordinate pin update payload
 export const updateLocationSchema = z.object({
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
@@ -53,6 +60,7 @@ export const updateLocationSchema = z.object({
     .optional(),
 });
 
+// Daily opening/closing hours and weekly off-day payload
 export const updateScheduleSchema = z.object({
   openingTime: z
     .string()
@@ -63,10 +71,12 @@ export const updateScheduleSchema = z.object({
   weeklyOffDay: z.enum(WEEKDAYS).optional().default(""),
 });
 
+// Manual temporary open/close toggle payload
 export const updateOpenStatusSchema = z.object({
   isManuallyClosed: z.boolean(),
 });
 
+// Distance-tiered delivery fee payload requiring exactly one entry per km bracket (1..5 km)
 export const updateDeliverySlabsSchema = z.object({
   slabs: z
     .array(
@@ -94,6 +104,7 @@ export const updateDeliverySlabsSchema = z.object({
     ),
 });
 
+// Alert threshold settings for low stock and upcoming medicine expiry
 export const updateInventorySettingsSchema = z.object({
   lowStockThreshold: z.coerce
     .number()

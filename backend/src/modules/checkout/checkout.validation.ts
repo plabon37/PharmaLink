@@ -1,5 +1,9 @@
+/**
+ * Zod request validation schemas for checkout summary calculation.
+ */
 import { z } from "zod";
 
+// Schema for an inline delivery address entered directly during checkout.
 export const inlineCheckoutAddressSchema = z.object({
   fullName: z.string().trim().min(2).max(120),
   mobile: z.string().trim().min(7).max(20),
@@ -13,6 +17,7 @@ export const inlineCheckoutAddressSchema = z.object({
   longitude: z.number().min(-180).max(180),
 });
 
+// Schema for checkout summary requests accepting saved address ID, new address, coordinates, and prescription ID.
 export const checkoutSummarySchema = z.object({
   addressId: z.string().trim().optional(),
   newAddress: inlineCheckoutAddressSchema.optional(),

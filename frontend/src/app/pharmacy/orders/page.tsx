@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * Pharmacy Orders Page
+ * Lists incoming and historical customer orders filtered by status tab, and provides
+ * accept, cancel (with stock restoration), and mark-delivered actions.
+ */
+
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -25,6 +31,7 @@ import { PharmacyProfile, getMyPharmacy } from "@/lib/pharmacyApi";
 
 type FilterTab = "all" | OrderStatus;
 
+// Status filter tabs synced with the URL `status` search parameter
 const TABS: { key: FilterTab; label: string }[] = [
   { key: "all", label: "All Orders" },
   { key: "pending", label: "Pending" },
@@ -37,6 +44,7 @@ const TABS: { key: FilterTab; label: string }[] = [
  * Next.js page component: pharmacy orders content.
  */
 function PharmacyOrdersContent() {
+  // Derive active filter tab and optional highlighted order ID from URL query params
   const router = useRouter();
   const searchParams = useSearchParams();
   const statusParam = searchParams.get("status");
@@ -50,6 +58,7 @@ function PharmacyOrdersContent() {
       ? statusParam
       : "all";
 
+  // Authenticated pharmacy, order list, and action feedback state
   const [pharmacy, setPharmacy] = useState<PharmacyProfile | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
 
@@ -59,6 +68,7 @@ function PharmacyOrdersContent() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
+  // Verify pharmacy authentication on mount
   useEffect(() => {
     let active = true;
     getMyPharmacy()
@@ -78,6 +88,7 @@ function PharmacyOrdersContent() {
     };
   }, [router]);
 
+  // Imperative helper to reload orders after accept/cancel/deliver actions
   const reloadOrders = useCallback(async (tab: FilterTab) => {
     setListLoading(true);
     setErrorMessage(null);
@@ -93,6 +104,7 @@ function PharmacyOrdersContent() {
     }
   }, []);
 
+  // Load orders whenever authenticated pharmacy or selected status filter changes
   useEffect(() => {
     if (!pharmacy) return;
     let active = true;
@@ -118,6 +130,7 @@ function PharmacyOrdersContent() {
     };
   }, [pharmacy, filter]);
 
+  // Accept a pending order (transitions status to confirmed)
   const handleAccept = async (order: OrderRecord) => {
     setBusyId(order.id);
     setErrorMessage(null);
@@ -135,6 +148,7 @@ function PharmacyOrdersContent() {
     }
   };
 
+  // Cancel a pending order after confirmation and restore medicine stock
   const handleCancel = async (order: OrderRecord) => {
     if (
       !window.confirm(
@@ -161,6 +175,7 @@ function PharmacyOrdersContent() {
     }
   };
 
+  // Mark a confirmed order as delivered (and confirm COD payment when applicable)
   const handleDeliver = async (order: OrderRecord) => {
     setBusyId(order.id);
     setErrorMessage(null);
@@ -184,11 +199,13 @@ function PharmacyOrdersContent() {
     }
   };
 
+  // Sign out and redirect to pharmacy login
   const handleLogout = async () => {
     await logoutUser();
     router.replace("/pharmacy/login");
   };
 
+  // Loading gate while verifying pharmacy session
   if (authLoading || !pharmacy) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-transparent">
@@ -200,6 +217,7 @@ function PharmacyOrdersContent() {
   return (
     <PharmacyLayout>
       <div className="space-y-6">
+        {/* Header & Status Filter Tabs */}
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
@@ -228,6 +246,7 @@ function PharmacyOrdersContent() {
           </div>
         </div>
 
+        {/* Action Error / Success Feedback */}
         {errorMessage && (
           <ErrorBanner
             title="Order Error"
@@ -241,6 +260,7 @@ function PharmacyOrdersContent() {
           </div>
         )}
 
+        {/* Orders List (Skeleton / Empty / Order Cards) */}
         {listLoading ? (
           <div className="space-y-4">
             <SkeletonCard />
@@ -265,6 +285,7 @@ function PharmacyOrdersContent() {
                       : "border-slate-200"
                   }`}
                 >
+                  {/* Order Header: Number, Status, Payment Badge & Action Buttons */}
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                     <div>
                       <div className="flex flex-wrap items-center gap-2.5">
@@ -334,6 +355,7 @@ function PharmacyOrdersContent() {
                     </div>
                   </div>
 
+                  {/* Order Body: Line Items + Prescription & Customer Delivery Summary */}
                   <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-12">
                     <div className="space-y-2 lg:col-span-6">
                       <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -375,6 +397,7 @@ function PharmacyOrdersContent() {
                       )}
                     </div>
 
+                    {/* Customer Address & Price Breakdown */}
                     <div className="space-y-1.5 rounded-xl bg-slate-50 p-4 text-xs text-slate-600 lg:col-span-6">
                       <p>
                         <strong>Customer:</strong>{" "}

@@ -1,4 +1,13 @@
+/**
+ * Public storefront & discovery API client module:
+ * fetches published CMS content, nearby 5 km pharmacies, public store details,
+ * paginated medicine catalogues, and Nominatim location search results.
+ */
 import { apiRequest } from "./api";
+
+// ---------------------------------------------------------------------------
+// Public Storefront & Discovery Types
+// ---------------------------------------------------------------------------
 
 export interface HeroSlideItem {
   imageUrl: string;
@@ -92,6 +101,10 @@ export interface NominatimPlace {
   lat: string;
   lon: string;
 }
+
+// ---------------------------------------------------------------------------
+// Public Content, Store Discovery & Geocoding Endpoints
+// ---------------------------------------------------------------------------
 
 /**
  * Frontend API / client helper: get public website content. Used in: page.tsx, BaseLayout.tsx.

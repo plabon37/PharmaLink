@@ -1,3 +1,7 @@
+/**
+ * Customer dashboard header banner and tab navigation shared across
+ * profile/addresses, order history, AI prescriptions, and cart pages.
+ */
 "use client";
 
 import Link from "next/link";
@@ -8,6 +12,7 @@ interface CustomerPortalNavProps {
   customerMobile?: string;
 }
 
+// Primary navigation tabs for authenticated customer pages
 const CUSTOMER_TABS = [
   { href: "/account", label: "Profile & Addresses" },
   { href: "/orders", label: "My Orders" },
@@ -24,6 +29,7 @@ export function CustomerPortalNav({
   customerMobile,
 }: CustomerPortalNavProps) {
   const pathname = usePathname();
+  // Fallback avatar monogram when no customer name is provided yet
   const initial = customerName?.trim()?.charAt(0)?.toUpperCase() || "C";
 
   return (

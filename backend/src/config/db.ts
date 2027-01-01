@@ -1,3 +1,4 @@
+// MongoDB connection management and connection-state reporting via Mongoose.
 import mongoose from "mongoose";
 import { env } from "./env";
 
@@ -12,6 +13,7 @@ export type DatabaseStatus =
  * Backend helper: connect database. Used in: server.ts.
  */
 export async function connectDatabase(): Promise<void> {
+  // Allow booting in environments without a database URI configured (e.g. partial local setup)
   if (!env.MONGODB_URI) {
     console.warn(
       "[DB] MONGODB_URI is not set in backend/.env. Server started without a database connection."
@@ -36,6 +38,7 @@ export function getDatabaseStatus(): DatabaseStatus {
     return "not_configured";
   }
 
+  // Translate Mongoose numeric readyState codes (0..3) into readable status labels
   switch (mongoose.connection.readyState) {
     case 1:
       return "connected";

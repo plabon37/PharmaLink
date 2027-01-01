@@ -1,5 +1,7 @@
 "use client";
 
+// Checkout payment page: reads pending checkout session, launches SSLCommerz demo gateway,
+// creates the paid order upon confirmation, and provides receipt viewing/PDF download.
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { BaseLayout } from "@/components/layout/BaseLayout";
@@ -47,6 +49,7 @@ export default function CheckoutPaymentPage() {
   );
   const [showReceiptModal, setShowReceiptModal] = useState(false);
 
+  // Hydrate pending checkout payload persisted by /checkout in sessionStorage
   useEffect(() => {
     const raw = sessionStorage.getItem("pharmalink_pending_checkout");
     const timer = window.setTimeout(() => {
@@ -62,6 +65,7 @@ export default function CheckoutPaymentPage() {
     return () => window.clearTimeout(timer);
   }, []);
 
+  // Initialize an idempotent SSLCommerz demo session and open gateway modal
   const handlePayNow = async () => {
     if (!pending) return;
     setErrorMessage(null);
@@ -93,6 +97,7 @@ export default function CheckoutPaymentPage() {
     }
   };
 
+  // Finalize order creation once user confirms payment in the gateway modal
   const handleGatewayConfirm = async (
     channel: PaymentChannel,
     paymentAccount: string
@@ -122,6 +127,7 @@ export default function CheckoutPaymentPage() {
     }
   };
 
+  // Dismiss gateway modal without creating an order
   const handleGatewayCancel = () => {
     setSandboxSession(null);
     setErrorMessage(
@@ -160,6 +166,7 @@ export default function CheckoutPaymentPage() {
               </div>
             </div>
 
+            {/* Confirmed order metadata grid */}
             <div className="mt-6 grid grid-cols-1 gap-4 rounded-xl bg-slate-50 p-4 text-sm sm:grid-cols-2">
               <div>
                 <p className="text-xs font-semibold uppercase text-slate-500">
@@ -195,6 +202,7 @@ export default function CheckoutPaymentPage() {
               </div>
             </div>
 
+            {/* Receipt and navigation actions */}
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <Button
                 size="md"
@@ -228,6 +236,7 @@ export default function CheckoutPaymentPage() {
     );
   }
 
+  // Fallback when user navigates here without an active checkout session
   if (!pending) {
     return (
       <BaseLayout>

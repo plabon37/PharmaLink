@@ -1,3 +1,4 @@
+// Outbound transactional email helpers (admin OTPs and pharmacy approval notices) via Nodemailer.
 import nodemailer from "nodemailer";
 import { env } from "../config/env";
 import { AppError } from "./AppError";
@@ -23,6 +24,7 @@ export async function sendOtpEmail({
   otp,
   purpose,
 }: SendOtpEmailParams): Promise<{ deliveredVia: "smtp" | "dev_console" }> {
+  // Tailor subject and copy to login vs. password reset flow
   const subject =
     purpose === "admin_login"
       ? "PharmaLink Super Admin Login OTP"
@@ -33,6 +35,7 @@ export async function sendOtpEmail({
       ? "complete your Super Admin login"
       : "reset your Super Admin password";
 
+  // Fall back to console OTP logging in non-production when SMTP is unconfigured
   if (!isSmtpConfigured()) {
     if (env.NODE_ENV === "production") {
       throw new AppError(
@@ -96,6 +99,7 @@ export async function sendPharmacyApprovedEmail({
 }> {
   const loginUrl = `${env.CLIENT_URL}/pharmacy/login`;
 
+  // Skip sending in dev environments when SMTP credentials are absent
   if (!isSmtpConfigured()) {
     console.warn(
       `[Mailer] SMTP is not configured. Approval email for ${to} (${pharmacyName}) skipped in dev.`

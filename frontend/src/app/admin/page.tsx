@@ -1,5 +1,7 @@
 "use client";
 
+// Super Admin dashboard page: verifies super_admin session and manages pharmacy applications,
+// subscription pricing & revenue, customers, CMS storefront content (draft/publish), activity logs, and security.
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -43,6 +45,7 @@ import {
 } from "@/lib/adminApi";
 import { AuthUser, getCurrentUser, logoutUser } from "@/lib/authApi";
 
+// Dashboard section tabs and pharmacy application status filter pills
 type AdminTab =
   | "pharmacies"
   | "subscriptions"
@@ -155,6 +158,7 @@ export default function AdminDashboardPage() {
   const [rejectReason, setRejectReason] = useState("");
   const [rejectError, setRejectError] = useState<string | null>(null);
 
+  // Fetch overview KPIs and paginated pharmacy applications for the active filter
   const loadPharmacies = useCallback(
     async (filter: ApplicationFilterStatus, targetPage: number) => {
       setListLoading(true);
@@ -180,6 +184,7 @@ export default function AdminDashboardPage() {
     []
   );
 
+  // Fetch registered customers filtered by name, mobile, or email
   const loadCustomers = useCallback(async (search: string) => {
     setCustomersLoading(true);
     try {
@@ -194,6 +199,7 @@ export default function AdminDashboardPage() {
     }
   }, []);
 
+  // Fetch recent Super Admin audit activity logs
   const loadLogs = useCallback(async () => {
     setLogsLoading(true);
     try {
@@ -208,6 +214,7 @@ export default function AdminDashboardPage() {
     }
   }, []);
 
+  // Fetch draft website content and hydrate heroSlides from legacy heroImages if needed
   const loadContent = useCallback(async () => {
     try {
       const res = await getAdminContent();
@@ -230,6 +237,7 @@ export default function AdminDashboardPage() {
     }
   }, []);
 
+  // Fetch subscription plan pricing, revenue summary, and pharmacy payment records
   const loadSubscriptions = useCallback(async () => {
     setSubscriptionsLoading(true);
     try {
@@ -257,6 +265,7 @@ export default function AdminDashboardPage() {
     }
   }, []);
 
+  // Guard dashboard route: require authenticated super_admin session
   useEffect(() => {
     let active = true;
 
@@ -282,6 +291,7 @@ export default function AdminDashboardPage() {
     };
   }, [router]);
 
+  // Reload overview stats and pharmacy applications when admin, filter, or page changes
   useEffect(() => {
     if (!admin) return;
     let active = true;
@@ -314,6 +324,7 @@ export default function AdminDashboardPage() {
     };
   }, [admin, statusFilter, page]);
 
+  // Switch active dashboard tab and lazily fetch data for the selected section
   const handleTabSwitch = (tab: AdminTab) => {
     setActiveTab(tab);
     setErrorMessage(null);
@@ -324,6 +335,7 @@ export default function AdminDashboardPage() {
     if (tab === "content") void loadContent();
   };
 
+  // Save updated BDT subscription plan prices for pharmacy registrations
   const handleSaveSubscriptionPrices = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingPlans(true);
@@ -350,6 +362,7 @@ export default function AdminDashboardPage() {
     }
   };
 
+  // Grant a complimentary 1-month subscription extension to an approved pharmacy
   const handleGrantFreeMonth = async (item: AdminPharmacyApplicationItem) => {
     setBusyId(item.id);
     setErrorMessage(null);
@@ -369,6 +382,7 @@ export default function AdminDashboardPage() {
     }
   };
 
+  // End admin session and redirect to /admin/login
   const handleLogout = async () => {
     setIsLoggingOut(true);
     try {
@@ -379,6 +393,7 @@ export default function AdminDashboardPage() {
     }
   };
 
+  // Approve a pending pharmacy application
   const handleApprove = async (item: AdminPharmacyApplicationItem) => {
     setBusyId(item.id);
     setErrorMessage(null);
@@ -396,6 +411,7 @@ export default function AdminDashboardPage() {
     }
   };
 
+  // Reject a pending pharmacy application with a mandatory reason
   const handleRejectSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!rejectTarget) return;
@@ -425,6 +441,7 @@ export default function AdminDashboardPage() {
     }
   };
 
+  // Suspend an approved pharmacy account
   const handleSuspend = async (item: AdminPharmacyApplicationItem) => {
     setBusyId(item.id);
     setErrorMessage(null);
@@ -442,6 +459,7 @@ export default function AdminDashboardPage() {
     }
   };
 
+  // Reactivate a suspended pharmacy (or reopen via admin override if subscription expired)
   const handleReactivate = async (item: AdminPharmacyApplicationItem) => {
     setBusyId(item.id);
     setErrorMessage(null);
@@ -459,6 +477,7 @@ export default function AdminDashboardPage() {
     }
   };
 
+  // Suspend or reactivate a customer account and refresh the customer table
   const handleToggleCustomerStatus = async (c: AdminCustomerItem) => {
     setBusyId(c.id);
     setErrorMessage(null);
@@ -481,6 +500,7 @@ export default function AdminDashboardPage() {
     }
   };
 
+  // Upload logo or hero slide image asset to Cloudinary and merge into draft content state
   const handleUploadAsset = async (
     field: "logoUrl" | "heroImageUrl" | "heroSlide",
     file: File
@@ -520,6 +540,7 @@ export default function AdminDashboardPage() {
     }
   };
 
+  // Persist current CMS draft without publishing to the live storefront
   const handleSaveDraft = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!draftContent) return;
@@ -539,6 +560,7 @@ export default function AdminDashboardPage() {
     }
   };
 
+  // Save draft changes and publish them live to the public customer storefront
   const handlePublishContent = async () => {
     if (!draftContent) return;
     setPublishingContent(true);
@@ -567,6 +589,7 @@ export default function AdminDashboardPage() {
     );
   }
 
+  // Clickable KPI summary cards mapped to corresponding tabs/status filters
   const overviewCards = [
     {
       label: "Total Registered Pharmacies",
@@ -613,6 +636,7 @@ export default function AdminDashboardPage() {
     },
   ];
 
+  // Render status pill badge accounting for suspended approved pharmacies
   const getStatusBadge = (item: AdminPharmacyApplicationItem) => {
     if (item.status === "approved" && item.isSuspended) {
       return (

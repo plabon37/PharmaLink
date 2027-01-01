@@ -1,5 +1,6 @@
 "use client";
 
+// Super Admin login page: validates credentials and triggers the 6-digit email OTP verification step
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -24,6 +25,7 @@ export default function AdminLoginPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Validate admin credentials, store OTP challenge in sessionStorage, and navigate to /admin/verify-otp
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);

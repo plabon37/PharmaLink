@@ -1,5 +1,9 @@
+/**
+ * Mongoose schema and TypeScript interface for saved customer delivery addresses.
+ */
 import mongoose, { Document, Model, Schema } from "mongoose";
 
+// Saved delivery address document owned by a customer account.
 export interface IAddress extends Document {
   _id: mongoose.Types.ObjectId;
   customerId: mongoose.Types.ObjectId;
@@ -18,6 +22,7 @@ export interface IAddress extends Document {
   updatedAt: Date;
 }
 
+// Address schema storing structured regional fields and optional map coordinates.
 const addressSchema = new Schema<IAddress>(
   {
     customerId: {
@@ -43,7 +48,9 @@ const addressSchema = new Schema<IAddress>(
   }
 );
 
+// Compound index to sort a customer's default address first, followed by newest entries.
 addressSchema.index({ customerId: 1, isDefault: -1, createdAt: -1 });
 
+// Reuse existing compiled model in watch/test reloads, otherwise register "Address".
 export const AddressModel: Model<IAddress> =
   mongoose.models.Address || mongoose.model<IAddress>("Address", addressSchema);

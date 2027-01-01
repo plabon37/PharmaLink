@@ -1,3 +1,9 @@
+/**
+ * Navbar authentication/account menu:
+ * - When signed in, displays a role-tailored dropdown (Customer, Pharmacy Owner, or Super Admin) and logout action.
+ * - When signed out, offers Sign In / Register triggers that open a portal role-selection modal.
+ * - Registers the Alt+Shift+A shortcut for quick Super Admin login navigation.
+ */
 "use client";
 
 import Link from "next/link";
@@ -19,6 +25,7 @@ export function PortalMenu() {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
+  // Fetch the active authenticated user on mount
   useEffect(() => {
     let active = true;
     getCurrentUser()
@@ -43,6 +50,7 @@ export function PortalMenu() {
     };
   }, []);
 
+  // Close the role-selection modal on Escape
   useEffect(() => {
     if (!modalMode) return;
 
@@ -58,6 +66,7 @@ export function PortalMenu() {
     };
   }, [modalMode]);
 
+  // Hidden keyboard shortcut (Alt + Shift + A) to jump to Super Admin login
   useEffect(() => {
     function handleAdminShortcut(event: KeyboardEvent) {
       if (event.altKey && event.shiftKey && event.key.toLowerCase() === "a") {
@@ -69,6 +78,7 @@ export function PortalMenu() {
     return () => window.removeEventListener("keydown", handleAdminShortcut);
   }, [router]);
 
+  // Close the user dropdown when clicking outside or pressing Escape
   useEffect(() => {
     if (!dropdownOpen) return;
     function handleOutsideClick(event: MouseEvent) {
@@ -107,6 +117,7 @@ export function PortalMenu() {
     }
   }
 
+  // Authenticated state: build role-specific navigation items and render user dropdown
   if (authLoaded && user) {
     const roleLabel =
       user.name ||
@@ -221,6 +232,7 @@ export function PortalMenu() {
     );
   }
 
+  // Unauthenticated state: Sign In / Register buttons + Portal Role Picker Modal
   return (
     <>
       <div className="flex items-center gap-1.5 sm:gap-2">

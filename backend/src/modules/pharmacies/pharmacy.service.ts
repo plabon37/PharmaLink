@@ -1,3 +1,7 @@
+/**
+ * Business logic for pharmacy owner operations: storefront formatting, subscription checks,
+ * dashboard KPIs, profile/schedule/location updates, delivery slabs, and sales reporting.
+ */
 import mongoose from "mongoose";
 import { AppError } from "../../utils/AppError";
 import { uploadBufferToCloudinary } from "../../utils/cloudinary";
@@ -17,6 +21,7 @@ import { computePharmacyOperationalStatus } from "./pharmacyStatus";
  * Backend service: format pharmacy.
  */
 function formatPharmacy(pharmacy: IPharmacy) {
+  // Compute subscription countdown/expiry metrics and live Open/Closed status
   const subMetrics = computeSubscriptionMetrics(
     pharmacy.subscriptionEndDate,
     pharmacy.subscriptionAdminOverride
@@ -77,10 +82,12 @@ async function findActiveOwnedPharmacy(
     throw new AppError("Pharmacy store record not found.", 404);
   }
 
+  // Re-evaluate subscription state so expired plans are automatically enforced
   await evaluatePharmacySubscription(pharmacy);
   const latest = (await PharmacyModel.findById(pharmacy._id)) || pharmacy;
 
   if (latest.isSuspended) {
+    // Allow read/renewal endpoints to inspect an expired store without bypassing admin suspension
     if (
       latest.suspendedReason === "subscription_expired" &&
       allowExpiredSubscription
@@ -115,6 +122,7 @@ export async function getMyPharmacyOverview(ownerId: string) {
   const startOfToday = new Date(now);
   startOfToday.setHours(0, 0, 0, 0);
 
+  // Aggregate catalogue, order-status, and today's revenue metrics concurrently
   const [
     totalMedicines,
     lowStockMedicines,
@@ -174,6 +182,8 @@ export async function getMyPharmacyOverview(ownerId: string) {
   };
 }
 
+// --- Store Profile, Media, Location & Schedule Mutations ---
+
 /**
  * Backend service: update my pharmacy profile. Used in: pharmacy.controller.ts, pharmacy.routes.ts, page.tsx, pharmacyApi.ts.
  */
@@ -196,6 +206,7 @@ export async function updateMyPharmacyProfile(
   pharmacy.description = input.description;
   await pharmacy.save();
 
+  // Keep the linked User account's contact name and mobile synchronized
   await UserModel.findByIdAndUpdate(ownerId, {
     name: input.ownerName,
     mobile: input.phone,
@@ -218,6 +229,7 @@ export async function updateMyPharmacyLogo(ownerId: string, buffer: Buffer) {
   pharmacy.logoUrl = uploaded.url;
   await pharmacy.save();
 
+  // Sync updated logo metadata back to the originating PharmacyApplication record
   await PharmacyApplicationModel.findByIdAndUpdate(pharmacy.applicationId, {
     logoUrl: uploaded.url,
     logoPublicId: uploaded.publicId,
@@ -239,6 +251,7 @@ export async function updateMyPharmacyLocation(
 ) {
   const pharmacy = await findActiveOwnedPharmacy(ownerId);
 
+  // Store coordinates in GeoJSON [longitude, latitude] order for MongoDB 2dsphere index
   pharmacy.location = {
     type: "Point",
     coordinates: [input.longitude, input.latitude],
@@ -287,6 +300,8 @@ export async function updateMyPharmacyOpenStatus(
   return formatPharmacy(pharmacy);
 }
 
+// --- Delivery Slabs, Inventory Alert Settings & Sales Reports ---
+
 /**
  * Backend service: get my pharmacy delivery slabs. Used in: pharmacy.controller.ts, pharmacy.routes.ts.
  */
@@ -315,6 +330,7 @@ export async function updateMyPharmacyDeliverySlabs(
 ) {
   const pharmacy = await findActiveOwnedPharmacy(ownerId);
 
+  // Persist distance slabs in ascending kilometer order
   const sorted = [...slabs].sort(
     (a, b) => a.upperDistanceKm - b.upperDistanceKm
   );
@@ -356,6 +372,7 @@ export async function getMyPharmacyReports(ownerId: string) {
   startOfToday.setHours(0, 0, 0, 0);
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
+  // Load non-cancelled orders for revenue breakdown alongside total cancelled count
   const [orders, cancelledOrdersCount] = await Promise.all([
     OrderModel.find({
       pharmacyId: pharmacy._id,
@@ -373,6 +390,7 @@ export async function getMyPharmacyReports(ownerId: string) {
   let totalDeliveredOrders = 0;
   let deliveryChargeCollection = 0;
 
+  // Accumulate per-medicine quantities and revenue across all active orders
   const medSalesMap = new Map<
     string,
     { name: string; strength: string; quantitySold: number; revenue: number }
@@ -408,6 +426,7 @@ export async function getMyPharmacyReports(ownerId: string) {
     }
   }
 
+  // Rank medicines by highest generated revenue first
   const medicineWiseSales = Array.from(medSalesMap.values()).sort(
     (a, b) => b.revenue - a.revenue
   );

@@ -1,3 +1,7 @@
+/**
+ * Split-screen shell layout used across Super Admin authentication pages
+ * (login, OTP verification, forgot password, and password reset).
+ */
 import React from "react";
 import Link from "next/link";
 
@@ -17,6 +21,7 @@ export function AdminAuthLayout({
     <div className="grid min-h-screen w-full grid-cols-1 bg-slate-50 lg:grid-cols-12">
       {/* Left branding panel */}
       <div className="flex flex-col justify-between bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 p-8 text-white lg:col-span-5 lg:p-12">
+        {/* Brand home link */}
         <div>
           <Link href="/" className="inline-flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500 text-lg font-bold text-white shadow-sm">

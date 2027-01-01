@@ -1,4 +1,12 @@
+/**
+ * Pharmacy inventory API client module for uploading medicine images,
+ * managing medicine CRUD records, quick stock/price updates, and alert feeds.
+ */
 import { apiRequest } from "./api";
+
+// ---------------------------------------------------------------------------
+// Medicine & Inventory Types
+// ---------------------------------------------------------------------------
 
 export interface MedicineItem {
   id: string;
@@ -43,6 +51,10 @@ export interface MedicinePayload {
   manufacturer: string;
   expiryDate: string;
 }
+
+// ---------------------------------------------------------------------------
+// Medicine CRUD & Quick-Edit Endpoints
+// ---------------------------------------------------------------------------
 
 /**
  * Frontend API / client helper: upload medicine image file. Used in: page.tsx.
@@ -139,6 +151,10 @@ export function deleteMyMedicine(id: string) {
     }
   );
 }
+
+// ---------------------------------------------------------------------------
+// Inventory Alerts Types & Endpoint
+// ---------------------------------------------------------------------------
 
 export interface InventoryAlertsResponse {
   lowStockThreshold: number;

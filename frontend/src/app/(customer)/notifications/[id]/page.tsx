@@ -1,5 +1,6 @@
 "use client";
 
+// Notification detail page: displays a single notification and links to its related portal section
 import React, { useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { BaseLayout } from "@/components/layout/BaseLayout";
@@ -7,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { ErrorBanner, LoadingSpinner } from "@/components/ui/Feedback";
 import { NotificationItem, listMyNotifications } from "@/lib/notificationApi";
 
+// Map notification types and originating portal path to the appropriate destination route
 function resolveRelatedHref(item: NotificationItem, fromPath: string): string {
   switch (item.type) {
     case "new_order":
@@ -38,6 +40,9 @@ function resolveRelatedHref(item: NotificationItem, fromPath: string): string {
   }
 }
 
+/**
+ * Next.js page component: notification detail page.
+ */
 export default function NotificationDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
@@ -49,6 +54,7 @@ export default function NotificationDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Load notification from sessionStorage cache first, falling back to API fetch
   useEffect(() => {
     let active = true;
 
@@ -75,8 +81,19 @@ export default function NotificationDetailPage() {
           setItem(found);
         }
       })
-      .catch(() => {
+      .catch((err) => {
         if (!active) return;
+        // Redirect unauthenticated users to sign-in
+        if (
+          err &&
+          typeof err === "object" &&
+          "status" in err &&
+          ((err as { status: number }).status === 401 ||
+            (err as { status: number }).status === 403)
+        ) {
+          router.replace("/login");
+          return;
+        }
         setError("Unable to load notification details.");
       })
       .finally(() => {
@@ -88,6 +105,7 @@ export default function NotificationDetailPage() {
     };
   }, [notificationId]);
 
+  // Return to originating page if provided, otherwise navigate back in history
   const handleClose = () => {
     if (fromPath) {
       router.push(fromPath);
@@ -126,6 +144,7 @@ export default function NotificationDetailPage() {
 
   return (
     <BaseLayout>
+      {/* Notification detail card */}
       <div className="mx-auto w-full max-w-2xl px-4 py-10 sm:py-14">
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
@@ -151,12 +170,14 @@ export default function NotificationDetailPage() {
             </button>
           </div>
 
+          {/* Notification body */}
           <div className="mt-5 rounded-xl bg-slate-50 p-5">
             <p className="text-sm leading-relaxed text-slate-800">
               {item.message}
             </p>
           </div>
 
+          {/* Navigation actions */}
           <div className="mt-6 flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 pt-4">
             <Button variant="outline" size="md" onClick={handleClose}>
               Close

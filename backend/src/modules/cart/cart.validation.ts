@@ -1,5 +1,9 @@
+/**
+ * Zod request validation schemas for cart mutation payloads.
+ */
 import { z } from "zod";
 
+// Payload schema for adding an item to the cart (with optional pharmacy replacement flag).
 export const addToCartSchema = z.object({
   medicineId: z.string().min(1, "Medicine ID is required"),
   quantity: z.coerce
@@ -9,6 +13,7 @@ export const addToCartSchema = z.object({
   replaceCart: z.boolean().optional().default(false),
 });
 
+// Payload schema for updating a cart item's quantity (0 removes the item).
 export const updateCartItemSchema = z.object({
   quantity: z.coerce
     .number()

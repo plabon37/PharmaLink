@@ -1,5 +1,10 @@
 "use client";
 
+/**
+ * Pharmacy Delivery Slabs Page
+ * Configures distance-based delivery fees across 1-km slabs up to the fixed 5 km radius.
+ */
+
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -16,6 +21,7 @@ import {
   updateMyDeliverySlabs,
 } from "@/lib/pharmacyApi";
 
+// Human-readable distance labels for the five fixed 1 km delivery bands
 const SLAB_LABELS: Record<1 | 2 | 3 | 4 | 5, string> = {
   1: "0 – 1 km (inclusive)",
   2: "> 1 – 2 km (inclusive)",
@@ -38,6 +44,7 @@ export default function PharmacyDeliveryPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
+  // Fetch pharmacy profile and current distance-based delivery slab configuration
   useEffect(() => {
     let active = true;
 
@@ -64,6 +71,7 @@ export default function PharmacyDeliveryPage() {
     };
   }, [router]);
 
+  // Update the charge amount for a single distance band while rejecting negative/invalid numbers
   const handleChargeChange = (
     upperDistanceKm: 1 | 2 | 3 | 4 | 5,
     rawValue: string
@@ -79,6 +87,7 @@ export default function PharmacyDeliveryPage() {
     );
   };
 
+  // Persist all configured delivery slab charges to the backend
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -100,11 +109,13 @@ export default function PharmacyDeliveryPage() {
     }
   };
 
+  // Sign out and redirect to pharmacy login
   const handleLogout = async () => {
     await logoutUser();
     router.replace("/pharmacy/login");
   };
 
+  // Loading gate while pharmacy profile and slabs load
   if (loading || !pharmacy) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-transparent">
@@ -116,6 +127,7 @@ export default function PharmacyDeliveryPage() {
   return (
     <PharmacyLayout>
       <div className="space-y-6">
+        {/* Page Header */}
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
@@ -183,6 +195,7 @@ export default function PharmacyDeliveryPage() {
           </div>
         </div>
 
+        {/* Validation / Save Feedback */}
         {errorMessage && (
           <ErrorBanner title="Save Failed" message={errorMessage} />
         )}
@@ -192,6 +205,7 @@ export default function PharmacyDeliveryPage() {
           </div>
         )}
 
+        {/* Editable 5-Slab Delivery Pricing Table */}
         <form
           onSubmit={handleSave}
           className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs"

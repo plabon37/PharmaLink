@@ -1,3 +1,7 @@
+/**
+ * Checkout domain service responsible for validating cart items, pharmacy availability,
+ * delivery distance/charge calculation, and Gemini-based prescription verification.
+ */
 import mongoose from "mongoose";
 import { AppError } from "../../utils/AppError";
 import { CartModel } from "../cart/cart.model";
@@ -13,6 +17,7 @@ import { computePharmacyOperationalStatus } from "../pharmacies/pharmacyStatus";
 import { verifyMedicinesInPrescriptionWithGemini } from "../prescriptions/geminiPrescription";
 import { PrescriptionModel } from "../prescriptions/prescription.model";
 
+// Input parameters accepted when calculating a checkout preview or placing an order.
 export interface CheckoutSummaryInput {
   addressId?: string;
   newAddress?: {
@@ -39,11 +44,13 @@ export async function computeCheckoutSummary(
   customerId: string,
   input: CheckoutSummaryInput
 ) {
+  // 1. Load customer's active cart and ensure it has items.
   const cart = await CartModel.findOne({ customerId });
   if (!cart || !cart.pharmacyId || cart.items.length === 0) {
     throw new AppError("Your cart is empty.", 400);
   }
 
+  // 2. Verify the target pharmacy is approved, unsuspended, open, and geolocated.
   const pharmacy = await PharmacyModel.findOne({
     _id: cart.pharmacyId,
     approvalStatus: "approved",
@@ -78,6 +85,7 @@ export async function computeCheckoutSummary(
     );
   }
 
+  // 3. Re-validate cart medicines (not deleted or expired) and compute subtotal.
   const now = new Date();
   const medIds = cart.items.map((i) => i.medicineId);
   const meds = await MedicineModel.find({
@@ -174,6 +182,7 @@ export async function computeCheckoutSummary(
     deliveryLng = input.newAddress.longitude;
   }
 
+  // 4. Compute Haversine distance and slab-based delivery charge if coordinates exist.
   let distanceKm: number | null = null;
   let deliveryCharge: number | null = null;
   let serviceable = false;
@@ -223,6 +232,7 @@ export async function computeCheckoutSummary(
       );
     }
 
+    // Extract only prescription-required items to verify against the uploaded prescription image.
     const requiredMeds = validatedItems
       .filter((item) => item.prescriptionRequired)
       .map((item) => ({
@@ -255,6 +265,7 @@ export async function computeCheckoutSummary(
     };
   }
 
+  // 5. Calculate final total and return full checkout readiness payload.
   const grandTotal =
     deliveryCharge !== null
       ? Number((subtotal + deliveryCharge).toFixed(2))

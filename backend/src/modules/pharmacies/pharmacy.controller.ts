@@ -1,3 +1,7 @@
+/**
+ * Express HTTP controllers for pharmacy owner storefront management, analytics reports,
+ * delivery slab pricing, and subscription renewal.
+ */
 import { NextFunction, Request, Response } from "express";
 import { z } from "zod";
 import { AppError } from "../../utils/AppError";
@@ -26,6 +30,8 @@ import {
   updateScheduleSchema,
 } from "./pharmacy.validation";
 
+// --- Profile, Overview & Storefront Media ---
+
 /**
  * Express HTTP controller: get my pharmacy controller. Used in: pharmacy.routes.ts.
  */
@@ -35,6 +41,7 @@ export async function getMyPharmacyController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Load the pharmacy profile alongside subscription status (allowed even if expired)
     const pharmacy = await getMyPharmacy(req.user!.id);
     sendSuccess(
       res,
@@ -55,6 +62,7 @@ export async function getMyPharmacyOverviewController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Fetch dashboard KPI counters (orders, stock alerts, today's sales)
     const overview = await getMyPharmacyOverview(req.user!.id);
     sendSuccess(res, overview, "Pharmacy overview fetched successfully.");
   } catch (error) {
@@ -88,6 +96,7 @@ export async function updateMyPharmacyLogoController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Require a multipart file upload before updating the Cloudinary logo
     if (!req.file) {
       throw new AppError("Please select a logo image file to upload.", 400);
     }
@@ -97,6 +106,8 @@ export async function updateMyPharmacyLogoController(
     next(error);
   }
 }
+
+// --- Location, Schedule & Operational Availability ---
 
 /**
  * Express HTTP controller: update my pharmacy location controller. Used in: pharmacy.routes.ts.
@@ -158,6 +169,8 @@ export async function updateMyPharmacyOpenStatusController(
   }
 }
 
+// --- Delivery Slabs, Inventory Settings & Sales Reports ---
+
 /**
  * Express HTTP controller: get my pharmacy delivery slabs controller. Used in: pharmacy.routes.ts.
  */
@@ -183,6 +196,7 @@ export async function updateMyPharmacyDeliverySlabsController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Validate that all five 1-5 km distance brackets are provided
     const body = updateDeliverySlabsSchema.parse(req.body);
     const data = await updateMyPharmacyDeliverySlabs(req.user!.id, body.slabs);
     sendSuccess(res, data, "Delivery slabs updated successfully.");
@@ -217,6 +231,7 @@ export async function getMyPharmacyReportsController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Compute total, daily, monthly, and per-medicine sales metrics
     const reports = await getMyPharmacyReports(req.user!.id);
     sendSuccess(res, { reports }, "Sales reports fetched successfully.");
   } catch (error) {
@@ -224,6 +239,9 @@ export async function getMyPharmacyReportsController(
   }
 }
 
+// --- Subscription Plans & Renewal ---
+
+// Validation schema for paid subscription renewal transactions
 const renewSubscriptionSchema = z.object({
   planKey: z.enum(["1_month", "6_months", "1_year"]),
   paymentChannel: z.enum(["bkash", "nagad", "card"]),
@@ -231,6 +249,9 @@ const renewSubscriptionSchema = z.object({
   transactionId: z.string().trim().min(8).max(100),
 });
 
+/**
+ * Fetches active subscription plan tiers available for pharmacy renewal.
+ */
 export async function getMySubscriptionPlansController(
   _req: Request,
   res: Response,
@@ -244,6 +265,9 @@ export async function getMySubscriptionPlansController(
   }
 }
 
+/**
+ * Processes a subscription renewal payment and reactivates an expired pharmacy store.
+ */
 export async function renewMySubscriptionController(
   req: Request,
   res: Response,

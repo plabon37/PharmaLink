@@ -1,6 +1,8 @@
+// Multer in-memory upload middleware with MIME type and file size validation for pharmacy assets.
 import multer from "multer";
 import { AppError } from "../utils/AppError";
 
+// Allowed MIME types for store logos and image uploads
 const IMAGE_MIME_TYPES = new Set([
   "image/jpeg",
   "image/jpg",
@@ -8,11 +10,13 @@ const IMAGE_MIME_TYPES = new Set([
   "image/webp",
 ]);
 
+// Pharmacy licence documents may be images or PDFs
 const LICENCE_MIME_TYPES = new Set([
   ...IMAGE_MIME_TYPES,
   "application/pdf",
 ]);
 
+// Upload handler for pharmacy logos (memory buffer, max 5 MB, images only)
 export const uploadPharmacyLogo = multer({
   storage: multer.memoryStorage(),
   limits: {
@@ -32,6 +36,7 @@ export const uploadPharmacyLogo = multer({
   },
 });
 
+// Upload handler for pharmacy licence documents (memory buffer, max 10 MB, images or PDF)
 export const uploadPharmacyLicence = multer({
   storage: multer.memoryStorage(),
   limits: {

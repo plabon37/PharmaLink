@@ -1,3 +1,7 @@
+/**
+ * Reusable accessible form input component with optional label, helper text,
+ * validation error state, and built-in password visibility toggle.
+ */
 "use client";
 
 import React, { useState } from "react";
@@ -9,6 +13,9 @@ export interface InputProps
   helperText?: string;
 }
 
+/**
+ * Forward-ref text/password input supporting validation styling and show/hide password toggle.
+ */
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ label, error, helperText, id, type, className = "", ...props }, ref) => {
     const generatedId = React.useId();
@@ -16,6 +23,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const isPassword = type === "password";
     const [showPassword, setShowPassword] = useState(false);
 
+    // Toggle between masked password and plain text when visibility is enabled
     const resolvedType = isPassword
       ? showPassword
         ? "text"
@@ -47,6 +55,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             } disabled:cursor-not-allowed disabled:bg-slate-100 ${className}`}
             {...props}
           />
+          {/* Password visibility toggle button */}
           {isPassword && (
             <button
               type="button"
@@ -91,6 +100,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             </button>
           )}
         </div>
+        {/* Validation error or helper hint */}
         {error ? (
           <p className="text-xs font-medium text-rose-600" role="alert">
             {error}

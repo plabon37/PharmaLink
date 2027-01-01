@@ -1,3 +1,8 @@
+/**
+ * Cart HTTP controllers for both authenticated customers and anonymous guests.
+ * Resolves the cart owner from the authenticated user or guest cookie and delegates
+ * cart operations to the cart service.
+ */
 import crypto from "crypto";
 import { NextFunction, Request, Response } from "express";
 import { env } from "../../config/env";
@@ -12,6 +17,7 @@ import {
 } from "./cart.service";
 import { addToCartSchema, updateCartItemSchema } from "./cart.validation";
 
+// Cookie key used to track anonymous guest carts across requests.
 export const GUEST_CART_COOKIE_NAME = "pharmalink_cart_id";
 
 /**
@@ -22,10 +28,12 @@ function resolveCartOwner(
   res: Response,
   createGuestIfMissing: boolean
 ): CartOwnerIdentity {
+  // Prefer authenticated customer identity when logged in as a customer.
   if (req.user && req.user.role === "customer") {
     return { customerId: req.user.id };
   }
 
+  // Fall back to existing guest cookie or issue a new one on write actions.
   let guestKey = req.cookies?.[GUEST_CART_COOKIE_NAME] as string | undefined;
   if (!guestKey && createGuestIfMissing) {
     guestKey = crypto.randomUUID();
@@ -51,6 +59,7 @@ export async function getCartController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Do not create a guest cookie on read-only cart fetches.
     const owner = resolveCartOwner(req, res, false);
     const cart = await getCartForOwner(owner);
     sendSuccess(res, { cart }, "Cart fetched successfully.");
@@ -68,6 +77,7 @@ export async function addToCartController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Validate payload and ensure a guest cart cookie exists if unauthenticated.
     const body = addToCartSchema.parse(req.body);
     const owner = resolveCartOwner(req, res, true);
     const cart = await addItemToCart(owner, body);
@@ -86,6 +96,7 @@ export async function updateCartItemController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Validate target quantity and update the item for the resolved cart owner.
     const body = updateCartItemSchema.parse(req.body);
     const owner = resolveCartOwner(req, res, false);
     const cart = await updateCartItemQuantity(
@@ -108,6 +119,7 @@ export async function removeCartItemController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Remove the specified medicine line item and restore its reserved stock.
     const owner = resolveCartOwner(req, res, false);
     const cart = await removeCartItem(owner, String(req.params.medicineId));
     sendSuccess(res, { cart }, "Item removed from cart.");
@@ -125,6 +137,7 @@ export async function clearCartController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Empty the cart for the resolved owner and release any reserved inventory.
     const owner = resolveCartOwner(req, res, false);
     const cart = await clearCartForOwner(owner);
     sendSuccess(res, { cart }, "Cart cleared.");

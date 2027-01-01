@@ -1,3 +1,4 @@
+// Express application configuration: global middleware, v1 API route mounting, and error handling.
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
@@ -21,6 +22,7 @@ import { prescriptionRouter } from "./modules/prescriptions/prescription.routes"
 
 const app = express();
 
+// Security headers, credentialed CORS for the frontend client, body parsers, and cookie parsing
 app.use(helmet());
 app.use(
   cors({
@@ -32,6 +34,7 @@ app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
+// Versioned REST API routes
 app.use("/api/v1/health", healthRouter);
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/admin", adminRouter);
@@ -46,6 +49,7 @@ app.use("/api/v1/pharmacy", pharmacyRouter);
 app.use("/api/v1/pharmacy-applications", pharmacyApplicationRouter);
 app.use("/api/v1/prescriptions", prescriptionRouter);
 
+// Catch-all 404 handler followed by centralized error formatter (must be registered last)
 app.use(notFoundHandler);
 app.use(errorHandler);
 

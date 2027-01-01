@@ -1,10 +1,16 @@
+/**
+ * Mongoose model and schema for approved Pharmacy storefronts.
+ * Stores profile details, 2dsphere GeoJSON coordinates, schedule, delivery fee slabs, and subscription state.
+ */
 import mongoose, { Document, Model, Schema } from "mongoose";
 
+// Distance-tiered delivery fee bracket (1 km to 5 km)
 export interface IDeliverySlab {
   upperDistanceKm: 1 | 2 | 3 | 4 | 5;
   chargeAmount: number;
 }
 
+// TypeScript interface for a persisted Pharmacy document
 export interface IPharmacy extends Document {
   _id: mongoose.Types.ObjectId;
   ownerId: mongoose.Types.ObjectId;
@@ -43,6 +49,7 @@ export interface IPharmacy extends Document {
   updatedAt: Date;
 }
 
+// Sub-schema for each distance slab entry
 const deliverySlabSchema = new Schema<IDeliverySlab>(
   {
     upperDistanceKm: {
@@ -59,6 +66,7 @@ const deliverySlabSchema = new Schema<IDeliverySlab>(
   { _id: false }
 );
 
+// Sub-schema for GeoJSON Point coordinates ([longitude, latitude])
 const geoPointSchema = new Schema(
   {
     type: {
@@ -74,6 +82,7 @@ const geoPointSchema = new Schema(
   { _id: false }
 );
 
+// Default delivery pricing assigned to newly onboarded pharmacies (10 BDT per km bracket)
 const DEFAULT_DELIVERY_SLABS: IDeliverySlab[] = [
   { upperDistanceKm: 1, chargeAmount: 10 },
   { upperDistanceKm: 2, chargeAmount: 20 },
@@ -82,6 +91,7 @@ const DEFAULT_DELIVERY_SLABS: IDeliverySlab[] = [
   { upperDistanceKm: 5, chargeAmount: 50 },
 ];
 
+// Core pharmacy schema
 const pharmacySchema = new Schema<IPharmacy>(
   {
     ownerId: {
@@ -142,6 +152,7 @@ const pharmacySchema = new Schema<IPharmacy>(
       type: geoPointSchema,
       default: undefined,
     },
+    // Operating hours stored in 24-hour HH:mm format (Asia/Dhaka)
     openingTime: {
       type: String,
       default: "00:00",
@@ -163,6 +174,7 @@ const pharmacySchema = new Schema<IPharmacy>(
       enum: ["approved"],
       default: "approved",
     },
+    // Moderation and subscription-expiry suspension state
     isSuspended: {
       type: Boolean,
       default: false,
@@ -179,6 +191,7 @@ const pharmacySchema = new Schema<IPharmacy>(
     subscriptionWarningSentFor: {
       type: Date,
     },
+    // Inventory alert configuration defaults
     lowStockThreshold: {
       type: Number,
       default: 10,
@@ -193,6 +206,7 @@ const pharmacySchema = new Schema<IPharmacy>(
       type: [deliverySlabSchema],
       default: () => DEFAULT_DELIVERY_SLABS,
     },
+    // Active subscription plan metadata
     subscriptionPlan: {
       type: String,
       enum: ["free_trial", "1_month", "6_months", "1_year"],
@@ -220,6 +234,7 @@ const pharmacySchema = new Schema<IPharmacy>(
   }
 );
 
+// Sparse 2dsphere index enables geospatial proximity discovery for pharmacies with pinned locations
 pharmacySchema.index({ location: "2dsphere" }, { sparse: true });
 
 export const PharmacyModel: Model<IPharmacy> =

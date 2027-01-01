@@ -1,3 +1,4 @@
+// Mongoose WebsiteContent model storing draft and published CMS content blocks for the public site.
 import mongoose, { Document, Model, Schema } from "mongoose";
 
 export interface IHeroSlide {
@@ -35,6 +36,7 @@ export interface IWebsiteContent extends Document {
   updatedAt: Date;
 }
 
+// Subdocument schema for individual carousel slides in the landing hero
 const heroSlideSchema = new Schema<IHeroSlide>(
   {
     imageUrl: { type: String, required: true, trim: true },
@@ -45,6 +47,7 @@ const heroSlideSchema = new Schema<IHeroSlide>(
   { _id: false }
 );
 
+// Reusable content block schema embedded twice (draft vs. published) with PharmaLink defaults
 const contentBlockSchema = new Schema<IWebsiteContentBlock>(
   {
     siteName: { type: String, default: "PharmaLink" },
@@ -88,6 +91,7 @@ const contentBlockSchema = new Schema<IWebsiteContentBlock>(
   { _id: false }
 );
 
+// Singleton document keyed by "default" enabling admin draft edits before publishing live
 const websiteContentSchema = new Schema<IWebsiteContent>(
   {
     key: {

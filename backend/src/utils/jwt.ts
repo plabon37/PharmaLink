@@ -1,14 +1,18 @@
+// JWT signing/verification helpers for session and OTP challenge tokens, plus HTTP-only auth cookie management.
 import { Response } from "express";
 import jwt, { SignOptions } from "jsonwebtoken";
 import { env } from "../config/env";
 import { UserRole } from "../modules/users/user.model";
 
 export const AUTH_COOKIE_NAME = "pharmalink_token";
+// Incrementing session version invalidates older persisted session cookies
+export const CURRENT_SESSION_VERSION = 2;
 
 export interface SessionTokenPayload {
   sub: string;
   role: UserRole;
   type: "session";
+  sv?: number;
 }
 
 export interface ChallengeTokenPayload {
@@ -26,6 +30,7 @@ export function signSessionToken(userId: string, role: UserRole): string {
     sub: userId,
     role,
     type: "session",
+    sv: CURRENT_SESSION_VERSION,
   };
   return jwt.sign(payload, env.JWT_SECRET, {
     expiresIn: env.JWT_EXPIRES_IN as SignOptions["expiresIn"],
@@ -37,8 +42,9 @@ export function signSessionToken(userId: string, role: UserRole): string {
  */
 export function verifySessionToken(token: string): SessionTokenPayload {
   const decoded = jwt.verify(token, env.JWT_SECRET) as SessionTokenPayload;
-  if (decoded.type !== "session") {
-    throw new Error("Invalid session token type");
+  // Reject non-session JWTs and tokens issued under an older session version
+  if (decoded.type !== "session" || decoded.sv !== CURRENT_SESSION_VERSION) {
+    throw new Error("Invalid or outdated session token");
   }
   return decoded;
 }
@@ -57,6 +63,7 @@ export function signChallengeToken(
     purpose,
     type: "otp_challenge",
   };
+  // Short-lived (10m) token binding an admin OTP verification step to its challenge record
   return jwt.sign(payload, env.JWT_SECRET, { expiresIn: "10m" });
 }
 
@@ -76,11 +83,11 @@ export function verifyChallengeToken(token: string): ChallengeTokenPayload {
  */
 export function setAuthCookie(res: Response, token: string): void {
   const isProd = env.NODE_ENV === "production";
+  // Omit maxAge/expires so the cookie is a session cookie and is cleared when the browser closes.
   res.cookie(AUTH_COOKIE_NAME, token, {
     httpOnly: true,
     secure: isProd,
     sameSite: isProd ? "none" : "lax",
-    maxAge: 7 * 24 * 60 * 60 * 1000,
     path: "/",
   });
 }
@@ -90,6 +97,7 @@ export function setAuthCookie(res: Response, token: string): void {
  */
 export function clearAuthCookie(res: Response): void {
   const isProd = env.NODE_ENV === "production";
+  // Cookie attributes must match setAuthCookie so the browser removes it properly
   res.clearCookie(AUTH_COOKIE_NAME, {
     httpOnly: true,
     secure: isProd,

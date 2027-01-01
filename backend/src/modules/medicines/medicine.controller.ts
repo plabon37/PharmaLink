@@ -1,3 +1,6 @@
+/**
+ * Express HTTP request handlers for pharmacy medicine catalogue management and inventory alerts.
+ */
 import { NextFunction, Request, Response } from "express";
 import { AppError } from "../../utils/AppError";
 import { sendSuccess } from "../../utils/apiResponse";
@@ -26,9 +29,11 @@ export async function uploadMedicineImageController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Reject requests missing a multipart image file
     if (!req.file) {
       throw new AppError("Please select a medicine image to upload.", 400);
     }
+    // Stream the in-memory image buffer to Cloudinary
     const uploaded = await uploadMedicineImage(req.file.buffer);
     sendSuccess(
       res,
@@ -50,6 +55,7 @@ export async function listPharmacyMedicinesController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Validate search and pagination query parameters before querying
     const query = listMedicinesQuerySchema.parse(req.query);
     const result = await listPharmacyMedicines(req.user!.id, query);
     sendSuccess(res, result, "Medicines fetched successfully.");
@@ -67,6 +73,7 @@ export async function createPharmacyMedicineController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Validate incoming medicine fields and persist for the owner's pharmacy
     const body = createMedicineSchema.parse(req.body);
     const medicine = await createPharmacyMedicine(req.user!.id, body);
     sendSuccess(res, { medicine }, "Medicine added successfully.", 201);
@@ -84,6 +91,7 @@ export async function updatePharmacyMedicineController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Apply partial field updates to an existing catalogue medicine
     const body = updateMedicineSchema.parse(req.body);
     const medicine = await updatePharmacyMedicine(
       req.user!.id,
@@ -105,6 +113,7 @@ export async function updatePharmacyMedicineStockController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Validate and update only the stock quantity for quick inventory adjustments
     const body = updateStockSchema.parse(req.body);
     const medicine = await updatePharmacyMedicine(
       req.user!.id,
@@ -126,6 +135,7 @@ export async function updatePharmacyMedicinePriceController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Validate and update only the unit price
     const body = updatePriceSchema.parse(req.body);
     const medicine = await updatePharmacyMedicine(
       req.user!.id,
@@ -147,6 +157,7 @@ export async function deletePharmacyMedicineController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Soft-delete the medicine from the active catalogue
     const result = await deletePharmacyMedicine(
       req.user!.id,
       String(req.params.id)
@@ -166,6 +177,7 @@ export async function getPharmacyInventoryAlertsController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Fetch low-stock, expiring-soon, and expired medicine buckets
     const alerts = await getPharmacyInventoryAlerts(req.user!.id);
     sendSuccess(res, alerts, "Inventory alerts fetched successfully.");
   } catch (error) {

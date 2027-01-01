@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * Pharmacy Application Status & Resubmission Page
+ * Lets applicants look up their onboarding application status by email/password
+ * and edit/resubmit rejected applications with an updated subscription plan.
+ */
+
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { BaseLayout } from "@/components/layout/BaseLayout";
@@ -24,6 +30,7 @@ import {
  * Next.js page component: pharmacy application status page.
  */
 export default function PharmacyApplicationStatusPage() {
+  // Lookup credentials and fetched application record
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [checking, setChecking] = useState(false);
@@ -46,6 +53,8 @@ export default function PharmacyApplicationStatusPage() {
   const [uploadingLicence, setUploadingLicence] = useState(false);
   const [resubmitting, setResubmitting] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  // Subscription plan & SSLCommerz session state for rejected-application re-appeal
   const [plans, setPlans] = useState<SubscriptionPlanItem[]>([]);
   const [selectedPlan, setSelectedPlan] =
     useState<SubscriptionPlanKey>("free_trial");
@@ -54,12 +63,14 @@ export default function PharmacyApplicationStatusPage() {
     amount: number;
   } | null>(null);
 
+  // Load public subscription plans on mount for potential re-appeal selection
   useEffect(() => {
     getPublicSubscriptionPlans()
       .then((res) => setPlans(res.data.plans))
       .catch(() => {});
   }, []);
 
+  // Verify credentials, fetch application status, and prefill editable resubmission fields
   const handleCheck = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -92,6 +103,7 @@ export default function PharmacyApplicationStatusPage() {
     }
   };
 
+  // Upload replacement pharmacy logo for rejected application resubmission
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -110,6 +122,7 @@ export default function PharmacyApplicationStatusPage() {
     }
   };
 
+  // Upload replacement pharmacy licence document (image or PDF)
   const handleLicenceUpload = async (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
@@ -131,6 +144,7 @@ export default function PharmacyApplicationStatusPage() {
     }
   };
 
+  // Submit the updated application payload (with optional payment info) to the backend
   const submitResubmitRequest = async (payment?: {
     channel: PaymentChannel;
     account: string;
@@ -181,6 +195,7 @@ export default function PharmacyApplicationStatusPage() {
     }
   };
 
+  // Route resubmission either directly (free trial) or through SSLCommerz gateway modal (paid plans)
   const handleResubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!application) return;
@@ -209,6 +224,7 @@ export default function PharmacyApplicationStatusPage() {
   return (
     <BaseLayout>
       <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-8 sm:px-6 lg:py-12">
+        {/* Application Lookup Card */}
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
           <h1 className="text-2xl font-bold text-slate-900">
             Pharmacy Application Status &amp; Resubmission
@@ -254,6 +270,7 @@ export default function PharmacyApplicationStatusPage() {
           )}
         </div>
 
+        {/* Application Status Result & Rejected Re-appeal Form */}
         {application && (
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
@@ -281,6 +298,7 @@ export default function PharmacyApplicationStatusPage() {
               </span>
             </div>
 
+            {/* Rejected applications show the editable re-appeal form; others show status summary */}
             {application.status === "rejected" ? (
               <form onSubmit={handleResubmit} className="mt-6 space-y-5">
                 {application.rejectionReason && (
@@ -443,6 +461,7 @@ export default function PharmacyApplicationStatusPage() {
         </div>
       </div>
 
+      {/* SSLCommerz Payment Modal for Paid Plan Resubmissions */}
       {paymentSession && (
         <SslCommerzGatewayModal
           transactionId={paymentSession.transactionId}

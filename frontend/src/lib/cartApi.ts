@@ -1,4 +1,12 @@
+/**
+ * Shopping cart API client helpers for reading and mutating the customer's
+ * active single-pharmacy cart, while keeping navbar cart badges synchronized.
+ */
 import { apiRequest } from "./api";
+
+// ---------------------------------------------------------------------------
+// Cart Types
+// ---------------------------------------------------------------------------
 
 export interface CartMedicineItem {
   medicineId: string;
@@ -32,6 +40,10 @@ export interface CartState {
   requiresPrescription: boolean;
 }
 
+// ---------------------------------------------------------------------------
+// Cart Endpoints & Event Broadcast
+// ---------------------------------------------------------------------------
+
 /**
  * Frontend API / client helper: get cart. Used in: cart.controller.ts, cart.routes.ts, cart.service.ts, page.tsx.
  */
@@ -41,6 +53,9 @@ export function getCart() {
   });
 }
 
+/**
+ * Broadcasts updated cart item count so navbar indicators refresh immediately.
+ */
 function dispatchCartCount(totalItems: number) {
   if (typeof window !== "undefined") {
     window.dispatchEvent(

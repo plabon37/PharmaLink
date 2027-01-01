@@ -1,3 +1,8 @@
+/**
+ * Pharmacy owner portal API client module covering authentication, profile/logo/location
+ * management, operating hours, delivery distance slabs, inventory alert thresholds,
+ * and subscription renewals.
+ */
 import { apiRequest } from "./api";
 import { AuthUser } from "./authApi";
 import { PaymentChannel } from "./orderApi";
@@ -5,6 +10,10 @@ import {
   SubscriptionPlanItem,
   SubscriptionPlanKey,
 } from "./pharmacyApplicationApi";
+
+// ---------------------------------------------------------------------------
+// Pharmacy Profile & Overview Types
+// ---------------------------------------------------------------------------
 
 export interface PharmacySubscriptionInfo {
   planKey: SubscriptionPlanKey | null;
@@ -223,6 +232,13 @@ export function updateMyInventorySettings(payload: {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Subscription Renewal Endpoints
+// ---------------------------------------------------------------------------
+
+/**
+ * Fetches available subscription plans for pharmacy owners to renew or upgrade.
+ */
 export function getMySubscriptionPlans() {
   return apiRequest<{ plans: SubscriptionPlanItem[] }>(
     "/pharmacy/me/subscription-plans",
@@ -230,6 +246,9 @@ export function getMySubscriptionPlans() {
   );
 }
 
+/**
+ * Submits a pharmacy subscription renewal payment with channel and transaction details.
+ */
 export function renewMyPharmacySubscription(payload: {
   planKey: SubscriptionPlanKey;
   paymentChannel: PaymentChannel;

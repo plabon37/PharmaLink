@@ -1,5 +1,7 @@
 "use client";
 
+// Customer prescriptions page: upload prescription images for Gemini AI doctor-name verification,
+// inspect upload history, retry failed AI checks, re-upload, or delete prescriptions.
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -27,6 +29,8 @@ import {
 export default function CustomerPrescriptionsPage() {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Page and prescription action state
   const [loading, setLoading] = useState(true);
   const [prescriptions, setPrescriptions] = useState<PrescriptionRecord[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -36,11 +40,13 @@ export default function CustomerPrescriptionsPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
+  // Refresh prescription list from API
   const reloadHistory = useCallback(async () => {
     const res = await listMyPrescriptions();
     setPrescriptions(res.data.prescriptions);
   }, []);
 
+  // Verify customer session and load prescription history on mount
   useEffect(() => {
     let active = true;
 
@@ -62,6 +68,7 @@ export default function CustomerPrescriptionsPage() {
     };
   }, [router]);
 
+  // Upload selected image (or replace an existing declined/errored prescription) and inspect AI result
   const handleFileSelected = async (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
@@ -101,6 +108,7 @@ export default function CustomerPrescriptionsPage() {
     }
   };
 
+  // Re-run AI verification on a prescription whose prior analysis errored
   const handleRetry = async (id: string) => {
     setRetryingId(id);
     setErrorMessage(null);
@@ -127,11 +135,13 @@ export default function CustomerPrescriptionsPage() {
     }
   };
 
+  // Open hidden file picker, optionally targeting an existing record for replacement
   const triggerReupload = (previousId?: string) => {
     setReuploadTargetId(previousId);
     fileInputRef.current?.click();
   };
 
+  // Delete a prescription record after confirmation
   const handleDelete = async (id: string) => {
     if (!window.confirm("Delete this prescription?")) return;
     setDeletingId(id);
@@ -167,6 +177,7 @@ export default function CustomerPrescriptionsPage() {
       <div className="mx-auto w-full max-w-[1440px] space-y-8 px-4 py-8 sm:px-6 lg:px-10">
         <CustomerPortalNav />
 
+        {/* Page header */}
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">
@@ -224,6 +235,7 @@ export default function CustomerPrescriptionsPage() {
           </p>
         </section>
 
+        {/* Feedback messages */}
         {statusMessage && (
           <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">
             {statusMessage}
@@ -293,6 +305,7 @@ export default function CustomerPrescriptionsPage() {
                     )}
                   </div>
 
+                  {/* Card actions: retry, re-upload, or delete */}
                   <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
                     {rx.status === "error" && (
                       <Button

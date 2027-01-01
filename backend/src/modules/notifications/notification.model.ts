@@ -1,5 +1,12 @@
+/**
+ * Notification Mongoose Model
+ *
+ * Persists in-app notifications for customers, pharmacy owners, and Super Admins
+ * covering order events, inventory alerts, applications, and subscription status.
+ */
 import mongoose, { Document, Model, Schema } from "mongoose";
 
+// Supported notification event categories
 export type NotificationType =
   | "new_order"
   | "order_confirmed"
@@ -11,6 +18,7 @@ export type NotificationType =
   | "subscription_expiring"
   | "subscription_expired";
 
+// Document shape for a persisted user notification
 export interface INotification extends Document {
   _id: mongoose.Types.ObjectId;
   recipientId: mongoose.Types.ObjectId;
@@ -23,6 +31,7 @@ export interface INotification extends Document {
   createdAt: Date;
 }
 
+// Mongoose schema for recipient notifications (creation timestamp only)
 const notificationSchema = new Schema<INotification>(
   {
     recipientId: {
@@ -56,8 +65,10 @@ const notificationSchema = new Schema<INotification>(
   }
 );
 
+// Compound index to speed up unread counts and newest-first feed queries per user
 notificationSchema.index({ recipientId: 1, isRead: 1, createdAt: -1 });
 
+// Reuse compiled model across hot-reloads
 export const NotificationModel: Model<INotification> =
   mongoose.models.Notification ||
   mongoose.model<INotification>("Notification", notificationSchema);

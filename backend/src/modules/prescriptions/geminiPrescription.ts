@@ -1,3 +1,6 @@
+// Google Gemini Vision integration for prescription verification:
+// (1) detecting readability and physician names at upload time, and
+// (2) confirming required prescription medicines are listed at checkout time.
 import { env } from "../../config/env";
 import { AppError } from "../../utils/AppError";
 
@@ -19,6 +22,7 @@ interface GeminiJsonResponse {
  * Backend helper: clean json text.
  */
 function cleanJsonText(raw: string): string {
+  // Strip optional Markdown code fences (```json ... ```) before JSON.parse.
   const trimmed = raw.trim();
   if (trimmed.startsWith("```")) {
     return trimmed
@@ -29,6 +33,7 @@ function cleanJsonText(raw: string): string {
   return trimmed;
 }
 
+// Memoizes the most recently successful Gemini model name across requests to minimize fallback latency.
 let cachedWorkingModel: string | null = null;
 
 /**
@@ -40,6 +45,7 @@ async function callGeminiModel(
   imageBuffer: Buffer,
   mimeType: string
 ) {
+  // Send prompt + base64-encoded image to Gemini's generateContent endpoint with JSON response mode.
   const normalizedModel = model.replace(/^models\//, "");
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     normalizedModel
@@ -77,6 +83,7 @@ async function callGeminiModel(
  * Backend helper: discover available flash models.
  */
 async function discoverAvailableFlashModels(): Promise<string[]> {
+  // Query the Gemini models list as a last-resort fallback when configured/default models fail.
   try {
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(
@@ -97,6 +104,7 @@ async function discoverAvailableFlashModels(): Promise<string[]> {
       .map((m) => m.name.replace(/^models\//, ""))
       .filter((name) => name.includes("gemini"));
 
+    // Prioritize fast Flash variants ahead of other Gemini models (cap at 5 candidates).
     const flashModels = supported.filter((n) => n.includes("flash"));
     const otherModels = supported.filter((n) => !n.includes("flash"));
     return [...flashModels, ...otherModels].slice(0, 5);
@@ -119,6 +127,7 @@ export async function detectDoctorNameWithGemini(
     );
   }
 
+  // Structured prompt instructing Gemini to validate image clarity and extract the doctor's name.
   const prompt = [
     "You are analyzing an uploaded medical prescription image.",
     "Task: Check if the image is readable and whether a Doctor Name (e.g. Dr. ..., Prof. Dr. ..., MBBS/MD physician name) is visible.",
@@ -130,6 +139,7 @@ export async function detectDoctorNameWithGemini(
     "- If readable but no doctor name is found, set readable=true, doctorNameDetected=false, doctorName=null, and explain in reason.",
   ].join("\n");
 
+    // Deduplicated ordered list of candidate models starting with any cached working model.
     const initialModels = Array.from(
       new Set(
         [
@@ -147,6 +157,7 @@ export async function detectDoctorNameWithGemini(
     let lastStatus = 0;
     let lastErrorText = "";
 
+    // Try each candidate model until one succeeds (stop immediately on auth errors 401/403).
     for (const model of initialModels) {
       try {
         const res = await callGeminiModel(model, prompt, imageBuffer, mimeType);
@@ -165,6 +176,7 @@ export async function detectDoctorNameWithGemini(
       }
     }
 
+    // If all initial models failed (and not due to invalid API key), dynamically discover available models.
     if (!response && lastStatus !== 401 && lastStatus !== 403) {
       const discovered = await discoverAvailableFlashModels();
       for (const model of discovered) {
@@ -184,6 +196,7 @@ export async function detectDoctorNameWithGemini(
       }
     }
 
+    // Surface an "error" outcome when no model succeeded so the user can retry analysis.
     if (!response) {
       let apiMsg = "";
       try {
@@ -221,6 +234,7 @@ export async function detectDoctorNameWithGemini(
       };
     }
 
+    // Parse the structured JSON verdict and map it to PharmaLink's prescription status outcomes.
     const parsed = JSON.parse(cleanJsonText(rawText)) as GeminiJsonResponse;
 
     if (!parsed.readable) {
@@ -275,6 +289,7 @@ export async function verifyMedicinesInPrescriptionWithGemini(
   imageUrl: string,
   requiredMedicines: { name: string; genericName: string; strength: string }[]
 ): Promise<PrescriptionMedicineCheckResult> {
+  // Short-circuit when no prescription-restricted medicines are in the order.
   if (requiredMedicines.length === 0) {
     return { allFound: true, matchedMedicines: [], missingMedicines: [] };
   }
@@ -290,6 +305,7 @@ export async function verifyMedicinesInPrescriptionWithGemini(
   }
 
   try {
+    // Download the previously uploaded prescription image from Cloudinary for vision inspection.
     const imgRes = await fetch(imageUrl, { signal: AbortSignal.timeout(12000) });
     if (!imgRes.ok) {
       return {
@@ -304,6 +320,7 @@ export async function verifyMedicinesInPrescriptionWithGemini(
     const mimeType = imgRes.headers.get("content-type") || "image/jpeg";
     const imageBuffer = Buffer.from(await imgRes.arrayBuffer());
 
+    // Format each required medicine with brand, generic, and strength for flexible matching.
     const medListText = requiredMedicines
       .map(
         (m, idx) =>
@@ -336,6 +353,7 @@ export async function verifyMedicinesInPrescriptionWithGemini(
       )
     );
 
+    // Attempt configured/cached models first, then fall back to discovered Flash models.
     let response: Response | null = null;
     let lastStatus = 0;
     for (const model of modelsToTry) {
@@ -394,6 +412,7 @@ export async function verifyMedicinesInPrescriptionWithGemini(
       };
     }
 
+    // Parse and normalize arrays, enforcing allFound only when no medicines are missing.
     const parsed = JSON.parse(cleanJsonText(rawText)) as {
       allFound?: boolean;
       matchedMedicines?: string[];

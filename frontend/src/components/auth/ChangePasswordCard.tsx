@@ -1,3 +1,7 @@
+/**
+ * Reusable password-change form card shared across Customer, Pharmacy, and Admin
+ * account settings pages with client-side validation and feedback banners.
+ */
 "use client";
 
 import React, { useState } from "react";
@@ -18,6 +22,7 @@ export function ChangePasswordCard() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
+  // Validate new password length/confirmation before calling the change-password API
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
@@ -53,6 +58,7 @@ export function ChangePasswordCard() {
       onSubmit={handleSubmit}
       className="space-y-4 rounded-2xl border border-white/75 bg-white/75 p-6 shadow-sm backdrop-blur-md"
     >
+      {/* Card Heading */}
       <div>
         <h2 className="text-lg font-semibold text-slate-900">Change Password</h2>
         <p className="text-xs text-slate-500">
@@ -60,6 +66,7 @@ export function ChangePasswordCard() {
         </p>
       </div>
 
+      {/* Inline Status Feedback */}
       {errorMessage && <ErrorBanner title="Password Update Failed" message={errorMessage} />}
       {successMessage && (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-800">
@@ -67,6 +74,7 @@ export function ChangePasswordCard() {
         </div>
       )}
 
+      {/* Password Fields */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Input
           label="Current Password"

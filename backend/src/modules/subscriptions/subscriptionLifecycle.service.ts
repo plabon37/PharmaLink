@@ -1,3 +1,5 @@
+// Subscription lifecycle management: metric calculation, legacy data backfilling,
+// expiry warnings & auto-suspension checks, owner self-renewals, and Super Admin free grants.
 import mongoose from "mongoose";
 import { AppError } from "../../utils/AppError";
 import { ActivityLogModel } from "../admin/activityLog.model";
@@ -10,6 +12,7 @@ import { getSubscriptionPlanByKey } from "./subscriptionPlan.service";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
+// Computes remaining days, expiration status, and 3-day warning flag for a pharmacy subscription.
 export function computeSubscriptionMetrics(
   endDate?: Date | null,
   adminOverride?: boolean
@@ -23,6 +26,7 @@ export function computeSubscriptionMetrics(
   }
   const diffMs = endDate.getTime() - Date.now();
   const daysRemaining = Math.ceil(diffMs / MS_PER_DAY);
+  // An active Super Admin override keeps the store from being treated as expired.
   const isExpired = diffMs <= 0 && !adminOverride;
   const isExpiringSoon = daysRemaining > 0 && daysRemaining <= 3;
   return {
@@ -53,6 +57,7 @@ export async function backfillExistingPharmaciesSubscriptions() {
     const endDate = new Date(
       startDate.getTime() + oneMonthPlan.durationDays * MS_PER_DAY
     );
+    // Deterministic transaction ID ensures repeated backfill runs remain idempotent.
     const trxId = `SUB-BACKFILL-${pharm._id.toString().slice(-8).toUpperCase()}`;
 
     pharm.subscriptionPlan = "1_month";
@@ -63,6 +68,7 @@ export async function backfillExistingPharmaciesSubscriptions() {
     pharm.subscriptionTransactionId = trxId;
     await pharm.save();
 
+    // Populate matching subscription metadata on the source application if missing.
     await PharmacyApplicationModel.updateOne(
       {
         _id: pharm.applicationId,
@@ -86,6 +92,7 @@ export async function backfillExistingPharmaciesSubscriptions() {
       }
     );
 
+    // Insert a backfill ledger entry only if it does not already exist.
     const existingPayment = await SubscriptionPaymentModel.findOne({
       transactionId: trxId,
     }).lean();
@@ -163,6 +170,7 @@ export async function backfillExistingPharmaciesSubscriptions() {
  * - Auto-suspends if expired (unless admin override is active).
  */
 export async function evaluatePharmacySubscription(pharmacy: IPharmacy) {
+  // Lazily backfill legacy pharmacy records that lack an end date before evaluating.
   if (!pharmacy.subscriptionEndDate) {
     await backfillExistingPharmaciesSubscriptions();
     const refreshed = await PharmacyModel.findById(pharmacy._id);
@@ -184,6 +192,7 @@ export async function evaluatePharmacySubscription(pharmacy: IPharmacy) {
     (!pharmacy.subscriptionWarningSentFor ||
       pharmacy.subscriptionWarningSentFor.getTime() !== endDate.getTime())
   ) {
+    // Track the exact endDate warned for so we don't spam duplicate alerts this cycle.
     pharmacy.subscriptionWarningSentFor = endDate;
     await pharmacy.save();
 
@@ -236,6 +245,7 @@ export async function renewPharmacySubscription(
     throw new AppError("Pharmacy store record not found.", 404);
   }
 
+  // Block self-renewal if the store was suspended for reasons other than subscription expiry.
   if (pharmacy.isSuspended && pharmacy.suspendedReason !== "subscription_expired") {
     throw new AppError(
       "Your pharmacy was suspended by Super Admin. Please contact support.",
@@ -243,6 +253,7 @@ export async function renewPharmacySubscription(
     );
   }
 
+  // Guard against duplicate transaction submissions.
   const existingPayment = await SubscriptionPaymentModel.findOne({
     transactionId: input.transactionId,
   }).lean();
@@ -250,6 +261,7 @@ export async function renewPharmacySubscription(
     throw new AppError("This transaction has already been processed.", 409);
   }
 
+  // Extend from current end date if still active, or from now if already expired.
   const plan = await getSubscriptionPlanByKey(input.planKey);
   const now = new Date();
   const baseDate =
@@ -269,6 +281,7 @@ export async function renewPharmacySubscription(
   pharmacy.subscriptionAdminOverride = false;
   pharmacy.subscriptionWarningSentFor = undefined;
 
+  // Automatically reactivate stores that were suspended due to subscription expiry.
   if (pharmacy.suspendedReason === "subscription_expired") {
     pharmacy.isSuspended = false;
     pharmacy.suspendedReason = undefined;
@@ -276,6 +289,7 @@ export async function renewPharmacySubscription(
 
   await pharmacy.save();
 
+  // Record the renewal payment in the subscription payment ledger.
   await SubscriptionPaymentModel.create({
     pharmacyId: pharmacy._id,
     applicationId: pharmacy.applicationId,
@@ -322,6 +336,7 @@ export async function grantFreeMonthToPharmacy(
     );
   }
 
+  // Stack 30 days onto the active period (or start from now if already expired).
   const now = new Date();
   const baseDate =
     pharmacy.subscriptionEndDate && pharmacy.subscriptionEndDate > now
@@ -339,6 +354,7 @@ export async function grantFreeMonthToPharmacy(
   pharmacy.subscriptionAdminOverride = false;
   pharmacy.subscriptionWarningSentFor = undefined;
 
+  // Lift any suspension when the admin grants a complimentary month.
   if (pharmacy.isSuspended) {
     pharmacy.isSuspended = false;
     pharmacy.suspendedReason = undefined;
@@ -346,6 +362,7 @@ export async function grantFreeMonthToPharmacy(
 
   await pharmacy.save();
 
+  // Record the zero-amount admin grant in SubscriptionPaymentModel for billing history consistency.
   await SubscriptionPaymentModel.create({
     pharmacyId: pharmacy._id,
     applicationId: pharmacy.applicationId,
@@ -367,6 +384,7 @@ export async function grantFreeMonthToPharmacy(
     paidAt: now,
   });
 
+  // Audit log the Super Admin action and notify the pharmacy owner.
   await ActivityLogModel.create({
     adminId: new mongoose.Types.ObjectId(adminId),
     actionType: "subscription_free_granted",

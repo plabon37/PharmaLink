@@ -1,5 +1,7 @@
+// Password hashing and verification wrappers around bcryptjs.
 import bcrypt from "bcryptjs";
 
+// Cost factor for bcrypt salt generation
 const SALT_ROUNDS = 12;
 
 /**

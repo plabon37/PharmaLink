@@ -1,5 +1,6 @@
 "use client";
 
+// Customer orders page: lists order history, status badges, payment receipts, and pending cancellation
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -26,6 +27,7 @@ import { OrderRecord, cancelMyOrder, listMyOrders } from "@/lib/orderApi";
 function CustomerOrdersContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  // Query params used to show post-checkout confirmation or highlight a specific order
   const justPlaced = searchParams.get("placed") === "1";
   const targetOrderId = searchParams.get("orderId");
 
@@ -43,6 +45,7 @@ function CustomerOrdersContent() {
     setOrders(res.data.orders);
   }, []);
 
+  // Verify customer session and fetch order history on mount
   useEffect(() => {
     let active = true;
 
@@ -64,6 +67,7 @@ function CustomerOrdersContent() {
     };
   }, [router]);
 
+  // Cancel a pending order after user confirmation
   const handleCancelOrder = async (order: OrderRecord) => {
     if (
       !window.confirm(
@@ -104,6 +108,7 @@ function CustomerOrdersContent() {
       <div className="mx-auto w-full max-w-[1440px] space-y-6 px-4 py-8 sm:px-6 lg:px-10">
         <CustomerPortalNav />
 
+        {/* Page header */}
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">
@@ -118,6 +123,7 @@ function CustomerOrdersContent() {
           </Link>
         </div>
 
+        {/* Status and error banners */}
         {successMessage && (
           <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">
             {successMessage}
@@ -127,6 +133,7 @@ function CustomerOrdersContent() {
           <ErrorBanner title="Order Error" message={errorMessage} />
         )}
 
+        {/* Order list or empty state */}
         {orders.length === 0 ? (
           <EmptyState
             title="No Orders Placed Yet"
@@ -144,6 +151,7 @@ function CustomerOrdersContent() {
                     : "border-slate-200"
                 }`}
               >
+                {/* Order header: order number, status/payment badges, and action buttons */}
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
                   <div>
                     <div className="flex flex-wrap items-center gap-2.5">
@@ -202,6 +210,7 @@ function CustomerOrdersContent() {
                   </div>
                 </div>
 
+                {/* Order line items and delivery/totals summary */}
                 <div className="mt-4 grid grid-cols-1 gap-6 lg:grid-cols-12">
                   <div className="space-y-2 lg:col-span-7">
                     {order.items.map((item) => (
@@ -243,6 +252,7 @@ function CustomerOrdersContent() {
         )}
       </div>
 
+      {/* Payment receipt modal */}
       {receiptOrder && (
         <PaymentReceiptModal
           order={receiptOrder}
@@ -258,6 +268,7 @@ function CustomerOrdersContent() {
  */
 export default function CustomerOrdersPage() {
   return (
+    /* Suspense boundary required for useSearchParams in client component */
     <Suspense
       fallback={
         <BaseLayout>

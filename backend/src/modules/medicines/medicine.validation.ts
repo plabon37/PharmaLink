@@ -1,5 +1,9 @@
+/**
+ * Zod request validation schemas for medicine creation, updates, stock/price edits, and listing queries.
+ */
 import { z } from "zod";
 
+// Payload validation for adding a new medicine to a pharmacy's catalogue
 export const createMedicineSchema = z.object({
   name: z
     .string()
@@ -33,13 +37,16 @@ export const createMedicineSchema = z.object({
     .trim()
     .min(2, "Manufacturer name is required")
     .max(160),
+  // Ensure expiryDate parses into a valid Date string
   expiryDate: z.string().refine((val) => !Number.isNaN(Date.parse(val)), {
     message: "Please provide a valid expiry date",
   }),
 });
 
+// Partial update schema allowing individual fields to be patched
 export const updateMedicineSchema = createMedicineSchema.partial();
 
+// Quick-edit schema for updating only available stock quantity
 export const updateStockSchema = z.object({
   stockQty: z.coerce
     .number()
@@ -48,6 +55,7 @@ export const updateStockSchema = z.object({
     .max(1000000),
 });
 
+// Quick-edit schema for updating only unit price
 export const updatePriceSchema = z.object({
   price: z.coerce
     .number()
@@ -55,6 +63,7 @@ export const updatePriceSchema = z.object({
     .max(1000000),
 });
 
+// Query parameter schema for paginated catalogue search
 export const listMedicinesQuerySchema = z.object({
   search: z.string().trim().optional().default(""),
   page: z.coerce.number().int().positive().optional().default(1),

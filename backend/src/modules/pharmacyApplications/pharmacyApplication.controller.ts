@@ -1,3 +1,5 @@
+// HTTP controllers for public pharmacy onboarding: subscription plan lookup,
+// Cloudinary asset uploads (logo & licence), application submission, status checks, and resubmission.
 import { NextFunction, Request, Response } from "express";
 import { AppError } from "../../utils/AppError";
 import { sendSuccess } from "../../utils/apiResponse";
@@ -14,6 +16,7 @@ import {
   submitPharmacyApplicationSchema,
 } from "./pharmacyApplication.validation";
 
+// Fetches active subscription plans so prospective pharmacy owners can choose one during signup.
 export async function getPublicSubscriptionPlansController(
   _req: Request,
   res: Response,
@@ -36,10 +39,12 @@ export async function uploadLogoController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Reject requests without a multipart file attached by Multer.
     if (!req.file) {
       throw new AppError("Please select a logo image file to upload.", 400);
     }
 
+    // Stream the in-memory image buffer to Cloudinary under the pharmacy-logos folder.
     const uploaded = await uploadBufferToCloudinary(req.file.buffer, {
       folder: "pharmalink/pharmacy-logos",
       resourceType: "image",
@@ -76,6 +81,7 @@ export async function uploadLicenceController(
       );
     }
 
+    // PDFs must be stored as Cloudinary "raw" resources, whereas image formats use "image".
     const resourceType =
       req.file.mimetype === "application/pdf" ? "raw" : "image";
 
@@ -108,6 +114,7 @@ export async function submitPharmacyApplicationController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Validate payload against Zod schema before creating the owner account and application.
     const body = submitPharmacyApplicationSchema.parse(req.body);
     const application = await submitPharmacyApplication(body);
 
@@ -131,6 +138,7 @@ export async function checkApplicationStatusController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Authenticate using email + password because unapproved owners do not have an active session token yet.
     const body = checkApplicationStatusSchema.parse(req.body);
     const application = await checkPharmacyApplicationStatus(
       body.email,
@@ -151,6 +159,7 @@ export async function resubmitPharmacyApplicationController(
   next: NextFunction
 ): Promise<void> {
   try {
+    // Validate updated application fields and owner credentials, then re-queue the rejected application.
     const body = resubmitPharmacyApplicationSchema.parse(req.body);
     const application = await resubmitPharmacyApplication(
       String(req.params.id),

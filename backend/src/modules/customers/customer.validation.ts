@@ -1,5 +1,9 @@
+/**
+ * Zod request validation schemas for customer profile updates and delivery addresses.
+ */
 import { z } from "zod";
 
+// Validation schema for updating customer account name and email.
 export const updateCustomerProfileSchema = z.object({
   name: z
     .string()
@@ -9,6 +13,7 @@ export const updateCustomerProfileSchema = z.object({
   email: z.string().trim().email("Please enter a valid email address"),
 });
 
+// Validation schema for creating a saved delivery address.
 export const addressInputSchema = z.object({
   fullName: z.string().trim().min(2, "Recipient name is required").max(120),
   mobile: z.string().trim().min(7, "Valid mobile number is required").max(20),
@@ -23,4 +28,5 @@ export const addressInputSchema = z.object({
   isDefault: z.boolean().optional().default(false),
 });
 
+// Partial variant allowing selective field updates on existing addresses.
 export const updateAddressSchema = addressInputSchema.partial();
